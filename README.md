@@ -1,8 +1,8 @@
-# Pilgrimage Passport
+# PILGRIM
 
 **御朱印とともに、参拝の軌跡を記録する。**
 
-Pilgrimage Passportは、神社や寺院への参拝記録と御朱印を管理するための個人向けWebアプリケーションです。
+PILGRIMは、神社や寺院への参拝記録と御朱印を管理するための個人向けWebアプリケーションです。
 
 訪れた神社・寺院の情報、参拝日、いただいた御朱印を記録し、地図や検索機能を通じて過去の参拝履歴を振り返ることができます。
 
@@ -59,7 +59,7 @@ Pilgrimage Passportは、神社や寺院への参拝記録と御朱印を管理�
 
 ```bash
 git clone <repository-url>
-cd Pilgrimage-Passport
+cd PILGRIM
 npm install
 cp .env.example .env.local
 ```
@@ -112,7 +112,7 @@ http://localhost:3000 を開き、メールアドレスとパスワードで新�
 ## Project Structure
 
 ```text
-Pilgrimage-Passport/
+PILGRIM/
 ├── src/
 │   ├── app/
 │   │   ├── (app)/                # ログインが必要な画面
@@ -170,7 +170,7 @@ Pilgrimage-Passport/
 
 しかし、御朱印が増えるにつれて、いつ、どこを訪れたのかを振り返ることが難しくなります。
 
-Pilgrimage Passportでは、御朱印・参拝日・寺社情報をまとめて記録し、地図と検索機能によって自分の参拝の軌跡を可視化します。
+PILGRIMでは、御朱印・参拝日・寺社情報をまとめて記録し、地図と検索機能によって自分の参拝の軌跡を可視化します。
 
 単なる御朱印の保管場所ではなく、これまでの参拝の記録を振り返ることができる、自分だけのデジタル御朱印帳を目指します。
 

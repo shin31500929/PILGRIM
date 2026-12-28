@@ -10,8 +10,8 @@ const notoSansJp = Noto_Sans_JP({
 
 export const metadata: Metadata = {
   title: {
-    default: "Pilgrimage Passport",
-    template: "%s | Pilgrimage Passport",
+    default: "PILGRIM",
+    template: "%s | PILGRIM",
   },
   description: "御朱印とともに、参拝の軌跡を記録する。",
 };

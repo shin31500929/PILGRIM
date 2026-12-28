@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span aria-hidden className="text-xl text-vermilion">
               ⛩
             </span>
-            Pilgrimage Passport
+            PILGRIM
           </Link>
           <nav className="flex items-center gap-4 text-sm">
             <Link href="/map" className="text-stone-700 hover:text-vermilion">

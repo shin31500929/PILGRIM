@@ -11,7 +11,7 @@ import { PREF_CODES, dataPath, sleep } from "./lib.mjs";
 const ENDPOINT = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 // Overpass API は User-Agent のない取得を 406 で断るので、アプリ名を名乗る
 const USER_AGENT =
-  "PilgrimagePassport-shrine-data/1.0 (+https://github.com/shin31500929/Pilgrimage-Passport)";
+  "PILGRIM-shrine-data/1.0 (+https://github.com/shin31500929/PILGRIM)";
 
 function query(pref) {
   return `[out:json][timeout:600];
