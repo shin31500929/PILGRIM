@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p aria-hidden className="text-4xl text-vermilion">
             ⛩
           </p>
-          <h1 className="mt-2 text-2xl font-bold text-stone-900">Pilgrimage Passport</h1>
+          <h1 className="mt-2 text-2xl font-bold text-stone-900">PILGRIM</h1>
           <p className="mt-1 text-sm text-stone-600">御朱印とともに、参拝の軌跡を記録する。</p>
         </div>
         {error === "confirm" && (
