@@ -65,50 +65,109 @@ const LEAVES = {
   },
 } as const;
 
-function Falling({ kind, count }: { kind: "petal" | "maple" | "snow"; count: number }) {
+/** 落ちる速さ・横揺れの幅・回り方。落ちる動きと揺れる動きを重ねて、舞っているように見せる */
+const FALLS = {
+  petal: { size: [8, 7], fall: [9, 6], sway: [16, 22], swayTime: [2.2, 1.6], drift: -70 },
+  maple: { size: [10, 8], fall: [8, 6], sway: [24, 26], swayTime: [2, 1.4], drift: -50 },
+  snow: { size: [2.5, 4.5], fall: [9, 8], sway: [6, 14], swayTime: [2.6, 2.4], drift: -24 },
+} as const;
+
+function Falling({ kind, count }: { kind: keyof typeof FALLS; count: number }) {
+  const look = FALLS[kind];
   return Array.from({ length: count }, (_, i) => {
-    const size = kind === "snow" ? 2 + scatter(i, 1) * 4 : 8 + scatter(i, 1) * 6;
-    const duration = (kind === "snow" ? 11 : 13) + scatter(i, 2) * 9;
-    const style = {
-      left: `${scatter(i, 3) * 108}%`,
+    const pick = ([min, range]: readonly [number, number], seed: number) =>
+      min + scatter(i, seed) * range;
+    const near = scatter(i, 1);
+    const size = look.size[0] + near * look.size[1];
+    // 大きい（手前の）ものほど速く落とす
+    const fall = look.fall[0] + (1 - near) * look.fall[1];
+    const sway = pick(look.sway, 6);
+    const swayTime = pick(look.swayTime, 7);
+    const fallStyle = {
+      left: `${scatter(i, 3) * 115}%`,
       width: size,
       height: size,
-      opacity: 0.55 + scatter(i, 4) * 0.4,
-      animationDuration: `${duration}s`,
-      // 開いた瞬間から、画面全体に散っているようにする
-      animationDelay: `${-scatter(i, 5) * duration}s`,
+      opacity: 0.6 + near * 0.4,
+      animationDuration: `${fall}s`,
+      // 開いた瞬間から、全体に散っているようにする
+      animationDelay: `${-scatter(i, 5) * fall}s`,
       "--rest-top": `${scatter(i, 5) * 85}%`,
-      "--turn": kind === "snow" ? "0deg" : `${scatter(i, 6) > 0.5 ? 400 : -400}deg`,
+      "--drift": `${look.drift}px`,
     } as CSSProperties;
-    if (kind === "snow") {
-      return <span key={i} className="scene-fall rounded-full bg-white" style={style} />;
-    }
-    const { path, colors } = LEAVES[kind];
+    const swayStyle = {
+      animationDuration: `${swayTime}s`,
+      animationDelay: `${-scatter(i, 8) * swayTime * 2}s`,
+      "--sway": `${sway}px`,
+    } as CSSProperties;
     return (
-      <svg key={i} viewBox="0 0 20 20" className="scene-fall" style={style}>
-        <path d={path} fill={colors[i % colors.length]} />
-      </svg>
+      <span key={i} className="scene-fall" style={fallStyle}>
+        <span className="scene-sway" style={swayStyle}>
+          {kind === "snow" ? (
+            <span className="block size-full rounded-full bg-white" />
+          ) : (
+            <svg
+              viewBox="0 0 20 20"
+              className="scene-flutter"
+              style={{
+                animationDuration: `${3 + scatter(i, 9) * 3}s`,
+                animationDelay: `${-scatter(i, 10) * 6}s`,
+                animationDirection: scatter(i, 4) > 0.5 ? "normal" : "reverse",
+              }}
+            >
+              <path d={LEAVES[kind].path} fill={LEAVES[kind].colors[i % LEAVES[kind].colors.length]} />
+            </svg>
+          )}
+        </span>
+      </span>
     );
   });
 }
 
-function Twinkling({ kind }: { kind: "star" | "firefly" }) {
-  const star = kind === "star";
-  return Array.from({ length: star ? 34 : 14 }, (_, i) => {
-    const size = star ? 1 + scatter(i, 11) * 1.6 : 4;
+function Stars() {
+  return Array.from({ length: 34 }, (_, i) => {
+    const size = 1 + scatter(i, 11) * 1.6;
     return (
       <span
         key={i}
-        className={star ? "scene-twinkle bg-white" : "scene-twinkle scene-firefly"}
+        className="scene-twinkle bg-white"
         style={{
           left: `${scatter(i, 12) * 100}%`,
-          top: star ? `${scatter(i, 13) * 55}%` : `${45 + scatter(i, 13) * 36}%`,
+          top: `${scatter(i, 13) * 55}%`,
           width: size,
           height: size,
           animationDuration: `${3 + scatter(i, 14) * 4}s`,
           animationDelay: `${-scatter(i, 15) * 7}s`,
         }}
       />
+    );
+  });
+}
+
+/** ほたる。1匹ずつ違う道すじで飛び回りながら、ふわっと光っては消える */
+function Fireflies() {
+  return Array.from({ length: 16 }, (_, i) => {
+    const wander = 9 + scatter(i, 16) * 7;
+    const glow = 2.4 + scatter(i, 14) * 2;
+    const offset = (seed: number, range: number) => `${Math.round((scatter(i, seed) - 0.5) * range)}px`;
+    const wanderStyle = {
+      left: `${scatter(i, 12) * 100}%`,
+      top: `${40 + scatter(i, 13) * 38}%`,
+      animationDuration: `${wander}s`,
+      animationDelay: `${-scatter(i, 15) * wander}s`,
+      "--x1": offset(17, 110),
+      "--y1": offset(18, 70),
+      "--x2": offset(19, 150),
+      "--y2": offset(20, 90),
+      "--x3": offset(21, 110),
+      "--y3": offset(22, 70),
+    } as CSSProperties;
+    return (
+      <span key={i} className="scene-wander" style={wanderStyle}>
+        <span
+          className="scene-glow"
+          style={{ animationDuration: `${glow}s`, animationDelay: `${-scatter(i, 23) * glow}s` }}
+        />
+      </span>
     );
   });
 }
@@ -134,18 +193,69 @@ function SunOrMoon({ time }: { time: TimeOfDay }) {
   );
 }
 
-/** 夏の入道雲 */
-function SummerClouds({ time }: { time: TimeOfDay }) {
-  const color = { morning: "#f6dcd2", day: "#ffffff", evening: "#e99a77", night: "#33446a" }[time];
+/** 入道雲のふくらみ（中心 x, y と半径） */
+const PUFFS = [
+  [24, 74, 20],
+  [52, 60, 24],
+  [84, 42, 28],
+  [116, 50, 26],
+  [146, 62, 24],
+  [176, 76, 20],
+  [70, 74, 26],
+  [106, 74, 30],
+  [140, 80, 24],
+] as const;
+
+/** 空を横切る雲。遠いものほど小さく、薄く、ゆっくり流す（秒） */
+const PASSING_CLOUDS = [
+  { top: "7%", restLeft: "48%", width: 96, opacity: 0.4, duration: 75, delay: -52 },
+  { top: "20%", restLeft: "62%", width: 130, opacity: 0.5, duration: 52, delay: -33 },
+  { top: "2%", restLeft: "22%", width: 64, opacity: 0.3, duration: 95, delay: -20 },
+] as const;
+
+/** 夏の雲。入道雲はもくもくと膨らみ、小さな雲は空を流れる */
+function SummerClouds({ time }: { time: Exclude<TimeOfDay, "night"> }) {
+  const color = { morning: "#f6dcd2", day: "#ffffff", evening: "#e99a77" }[time];
   return (
-    <svg
-      viewBox="0 0 200 80"
-      className="scene-drift absolute top-[33%] right-[-8%] h-[36%]"
-      fill={color}
-      opacity="0.85"
-    >
-      <path d="M6 80C2 62 20 54 32 58 32 40 52 34 64 42 68 20 98 14 110 32 126 22 146 32 146 48 166 42 184 54 182 66 194 68 198 74 196 80Z" />
-    </svg>
+    <>
+      {PASSING_CLOUDS.map(({ top, restLeft, width, opacity, duration, delay }) => (
+        <span
+          key={top}
+          className="scene-pass"
+          style={
+            {
+              top,
+              opacity,
+              animationDuration: `${duration}s`,
+              animationDelay: `${delay}s`,
+              "--rest-left": restLeft,
+            } as CSSProperties
+          }
+        >
+          <svg viewBox="0 0 100 30" width={width} fill={color}>
+            <path d="M8 30a8 8 0 0 1 2-15.5A13 13 0 0 1 34 10a15 15 0 0 1 28-1 12 12 0 0 1 20 6 7.5 7.5 0 0 1 10 15Z" />
+          </svg>
+        </span>
+      ))}
+      <svg
+        viewBox="0 0 200 100"
+        className="scene-drift absolute top-[30%] right-[-8%] h-[42%]"
+        fill={color}
+        opacity="0.88"
+      >
+        {PUFFS.map(([cx, cy, r], i) => (
+          <circle
+            key={i}
+            cx={cx}
+            cy={cy}
+            r={r}
+            className="scene-billow"
+            style={{ animationDuration: `${5 + (i % 4)}s`, animationDelay: `${-i * 1.7}s` }}
+          />
+        ))}
+        <rect x="14" y="74" width="172" height="26" rx="13" />
+      </svg>
+    </>
   );
 }
 
@@ -178,7 +288,7 @@ export function SeasonalScenery({ initialScene }: { initialScene: Scene }) {
       className="absolute inset-0 overflow-hidden"
       style={{ background: `linear-gradient(${sky[0]}, ${sky[1]} 50%, ${sky[2]} 85%)` }}
     >
-      {time === "night" && <Twinkling kind="star" />}
+      {time === "night" && <Stars />}
       <SunOrMoon time={time} />
       {season === "summer" && time !== "night" && <SummerClouds time={time} />}
       <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-0 size-full">
@@ -197,10 +307,10 @@ export function SeasonalScenery({ initialScene }: { initialScene: Scene }) {
       <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-0 size-full">
         <path d="M0 200c60-14 130-16 200-8s140 6 200-6v34H0Z" fill={hills[2]} />
       </svg>
-      {season === "spring" && <Falling kind="petal" count={18} />}
-      {season === "summer" && time === "night" && <Twinkling kind="firefly" />}
-      {season === "autumn" && <Falling kind="maple" count={13} />}
-      {season === "winter" && <Falling kind="snow" count={32} />}
+      {season === "spring" && <Falling kind="petal" count={24} />}
+      {season === "summer" && time === "night" && <Fireflies />}
+      {season === "autumn" && <Falling kind="maple" count={16} />}
+      {season === "winter" && <Falling kind="snow" count={44} />}
       {/* どの色の空でも、左に重ねる白い文字が読めるようにする */}
       <div className="absolute inset-0 bg-linear-to-r from-black/50 via-black/42 via-50% to-transparent to-80%" />
     </div>
