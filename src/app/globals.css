@@ -45,3 +45,62 @@ body {
   background: #1a73e8;
   box-shadow: 0 1px 6px rgb(30 30 30 / 0.45);
 }
+
+/* ホームの季節の演出（花びら・もみじ・雪・星・ほたる・雲） */
+.scene-fall {
+  position: absolute;
+  top: -16px;
+  animation: scene-fall linear infinite;
+}
+
+.scene-twinkle {
+  position: absolute;
+  border-radius: 9999px;
+  animation: scene-twinkle ease-in-out infinite alternate;
+}
+
+.scene-firefly {
+  background: #e6f58a;
+  box-shadow: 0 0 8px 3px rgb(214 240 110 / 0.6);
+}
+
+.scene-drift {
+  animation: scene-drift 40s ease-in-out infinite alternate;
+}
+
+@keyframes scene-fall {
+  50% {
+    transform: translate(-10px, 140px) rotate(calc(var(--turn) / 2));
+  }
+  100% {
+    transform: translate(-50px, 290px) rotate(var(--turn));
+  }
+}
+
+@keyframes scene-twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@keyframes scene-drift {
+  to {
+    transform: translateX(-28px);
+  }
+}
+
+/* 端末で「視差効果を減らす」を選んでいるときは、動かさずに散らして置く */
+@media (prefers-reduced-motion: reduce) {
+  .scene-fall,
+  .scene-twinkle,
+  .scene-drift {
+    animation: none;
+  }
+
+  .scene-fall {
+    top: var(--rest-top);
+  }
+}

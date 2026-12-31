@@ -4,7 +4,7 @@ import { TORII_PATH } from "./icons";
 const PALETTES = {
   /** ログイン画面: 霧の中の鳥居 */
   mist: { sky: ["#f8f5ef", "#ece6dc"], hills: ["#ddd8cf", "#cbc6bd", "#b3aea6"], torii: "#c0392b" },
-  /** ホーム: 朝焼け */
+  /** 夜明けの山 */
   dawn: { sky: ["#23303d", "#c98a6a"], hills: ["#7d6a68", "#4a4a50", "#262a2e"], torii: "#d9513f" },
   /** 神社の詳細: 鎮守の森 */
   forest: {
