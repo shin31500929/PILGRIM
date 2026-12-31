@@ -15,7 +15,7 @@ export default async function PrefecturesPage() {
 
   return (
     <>
-      <PageHeader title="都道府県コレクション" backHref="/me" backLabel="マイへ戻る" />
+      <PageHeader title="都道府県コレクション" backHref="/me" backLabel="マイページへ戻る" />
       <p className="text-center font-serif text-stone-500">
         <span className="text-4xl font-semibold text-stone-900">{collected.size}</span>
         <span className="ml-2 text-lg">/ {PREFECTURES.length}</span>

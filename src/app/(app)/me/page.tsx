@@ -2,17 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
-import { CalendarIcon, ChevronIcon, PinIcon, ToriiIcon } from "@/components/icons";
-import { PageHeader, StatCard, buttonClass } from "@/components/ui";
+import { Avatar } from "@/components/avatar";
+import { ChevronIcon, PinIcon, ToriiIcon } from "@/components/icons";
+import { ButtonLink, PageHeader, StatCard, buttonClass } from "@/components/ui";
 import { PREFECTURES } from "@/lib/format";
+import { getProfile } from "@/lib/profile";
 import { getStats, statItems } from "@/lib/stats";
 import { requireUser } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "マイ" };
+export const metadata: Metadata = { title: "マイページ" };
 
 export default async function MyPage() {
   const { supabase, user } = await requireUser();
-  const stats = await getStats(supabase);
+  const [stats, profile] = await Promise.all([
+    getStats(supabase),
+    getProfile(supabase, user),
+  ]);
   const since = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     year: "numeric",
@@ -22,14 +27,26 @@ export default async function MyPage() {
 
   return (
     <>
-      <PageHeader title="マイ" />
+      <PageHeader title="マイページ" />
       <div className="space-y-6">
         <div className="text-center">
-          <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-vermilion/10 text-vermilion">
-            <ToriiIcon className="size-10" />
-          </span>
-          <p className="mt-3 font-medium break-all text-stone-900">{user.email}</p>
+          <Avatar url={profile.avatarUrl} className="mx-auto size-20" />
+          {profile.name && (
+            <p className="mt-3 text-lg font-medium break-words text-stone-900">{profile.name}</p>
+          )}
+          <p
+            className={
+              profile.name
+                ? "mt-1 text-sm break-all text-stone-500"
+                : "mt-3 font-medium break-all text-stone-900"
+            }
+          >
+            {user.email}
+          </p>
           <p className="mt-1 text-sm text-stone-500">{since}から利用</p>
+          <ButtonLink href="/me/edit" variant="secondary" className="mt-4">
+            プロフィールを編集
+          </ButtonLink>
         </div>
 
         <StatCard items={statItems(stats)} />
@@ -42,7 +59,6 @@ export default async function MyPage() {
             label="都道府県コレクション"
             aside={`${stats.prefectures.length} / ${PREFECTURES.length}`}
           />
-          <MenuItem href="/visits" icon={<CalendarIcon />} label="参拝履歴" />
         </ul>
 
         <form action={signOut} className="text-center">

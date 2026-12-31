@@ -40,7 +40,7 @@ const TABS: { href: string; label: string; icon: ReactNode }[] = [
   },
   {
     href: "/me",
-    label: "マイ",
+    label: "マイページ",
     icon: (
       <>
         <circle cx="12" cy="8" r="4" />
