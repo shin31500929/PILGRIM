@@ -363,7 +363,8 @@ export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | nul
       </div>
       <div
         ref={containerRef}
-        className="h-[70vh] min-h-[360px] w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100"
+        // isolate: 地図の部品（z-index 400〜1000）が下部のタブ列に重ならないようにする
+        className="isolate h-[70vh] min-h-[360px] w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100"
       />
       <p className="text-sm text-stone-600" aria-live="polite">
         {status}
