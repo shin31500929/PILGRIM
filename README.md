@@ -133,7 +133,7 @@ ipconfig getifaddr en0   # Mac の IP アドレス
 npm run start
 ```
 
-同じ Wi-Fi につないだ iPhone の Safari で `http://<Mac の IP アドレス>:3000` を開き、共有ボタンの「ホーム画面に追加」を選びます。追加したアイコンから開くと、全画面のアプリとして使えます（Mac で `npm run start` が動いている間だけ）。https ではないため、地図の現在地ボタンは使えません。
+同じ Wi-Fi につないだ iPhone の Safari で `http://<Mac の IP アドレス>:3000` を開き、共有ボタンの「ホーム画面に追加」を選びます。追加したアイコンから開くと、全画面のアプリとして使えます（Mac で `npm run start` が動いている間だけ）。https ではないため、この方法では地図の現在地を表示できません（下の Xcode で入れるアプリなら表示できます）。
 
 ### iPhone のアプリとして入れる（Xcode）
 
@@ -146,7 +146,7 @@ PILGRIM_APP_URL=http://$(scutil --get LocalHostName).local:3000 npx cap sync ios
 npx cap open ios
 ```
 
-Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。`ios/` や `capacitor.config.ts` を変えたときは、`npx cap sync ios` からやり直してアプリを入れ直します。接続先を変えるときも `PILGRIM_APP_URL` を変えて同じ手順を行います。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
+Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。地図の現在地も、http のページでは WebView の位置情報が使えないため、`@capacitor/geolocation` で iPhone から直接受け取ります。`ios/` や `capacitor.config.ts`、Capacitor のプラグインを変えたときは、`npm install` と、`npx cap sync ios` からやり直してアプリを入れ直します。接続先を変えるときも `PILGRIM_APP_URL` を変えて同じ手順を行います。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
 
 ## Project Structure
 
