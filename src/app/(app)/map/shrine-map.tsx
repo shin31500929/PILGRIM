@@ -5,6 +5,11 @@ import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { LineIcon, TEMPLE_PATH, TORII_PATH } from "@/components/icons";
 import { ShrineRow } from "@/components/shrine-row";
+import {
+  type CurrentLocation,
+  isLocationGranted,
+  watchCurrentLocation,
+} from "@/lib/current-location";
 import type { MapShrines, ShrineKind } from "@/lib/database.types";
 import { PREFECTURES } from "@/lib/format";
 import { PREFECTURE_BOUNDS } from "@/lib/prefecture-bounds";
@@ -24,6 +29,9 @@ type Filters = {
  * 都道府県を選んでいるときは件数が限られるので、拡大しなくても表示する
  */
 const MIN_ZOOM_FOR_ALL = 12;
+/** 「現在地へ」を押したときは、少なくともここまで拡大する */
+const CURRENT_LOCATION_ZOOM = 14;
+const CURRENT_LOCATION_COLOR = "#1a73e8";
 const JAPAN_VIEW = { center: [36.2, 137.8] as [number, number], zoom: 5 };
 const VIEW_STORAGE_KEY = "shrine-map-view";
 const FILTERS_STORAGE_KEY = "shrine-map-filters";
@@ -194,20 +202,33 @@ async function loadShrines({
   if (usesOsm) map.attributionControl.addAttribution(OSM_ATTRIBUTION);
   else map.attributionControl.removeAttribution(OSM_ATTRIBUTION);
 
-  const label = { all: "", visited: "参拝済み・御朱印ありの", unvisited: "未参拝の" }[visit];
-  if (visit === "all" && !showsUnvisited) {
-    setStatus(
-      `参拝した寺社 ${total.toLocaleString()} 件を表示中。地図を拡大するか都道府県を選ぶと、まだ参拝していない寺社も表示されます。`,
-    );
-  } else if (total > shrines.length) {
-    setStatus(
-      `この範囲の${prefecture && `${prefecture}の`}${label}寺社 ${total.toLocaleString()} 件のうち ${shrines.length.toLocaleString()} 件を表示しています。拡大するとすべて表示されます。`,
-    );
-  } else {
-    setStatus(
-      `この範囲の${prefecture && `${prefecture}の`}${label}寺社 ${total.toLocaleString()} 件`,
-    );
-  }
+  setStatus(
+    visit === "all" && !showsUnvisited
+      ? `参拝した寺社 ${total.toLocaleString()} 件を表示中。地図を拡大するか都道府県を選ぶと、まだ参拝していない寺社も表示されます。`
+      : "",
+  );
+}
+
+/** 現在地の青い点と、誤差の範囲を示す円 */
+function createLocationMarker(L: typeof Leaflet, map: Leaflet.Map, position: [number, number]) {
+  const circle = L.circle(position, {
+    radius: 0,
+    interactive: false,
+    color: CURRENT_LOCATION_COLOR,
+    weight: 1,
+    opacity: 0.4,
+    fillOpacity: 0.12,
+  })
+    .addTo(map)
+    .bringToBack();
+  const dot = L.marker(position, {
+    icon: L.divIcon({ className: "current-location", iconSize: [20, 20] }),
+    interactive: false,
+    keyboard: false,
+    alt: "現在地",
+    zIndexOffset: 1000,
+  }).addTo(map);
+  return { circle, dot };
 }
 
 /** focus を渡すとその地点を拡大して表示する（寺社ページの「地図で見る」から） */
@@ -225,11 +246,18 @@ export function ShrineMap({
   const leafletRef = useRef<typeof Leaflet | null>(null);
   const requestRef = useRef(0);
 
+  const locationRef = useRef<CurrentLocation | null>(null);
+  const locationMarkerRef = useRef<ReturnType<typeof createLocationMarker> | null>(null);
+  const stopLocationRef = useRef<(() => void) | null>(null);
+  /** 次に現在地が分かったときに、地図をそこへ動かすか */
+  const centerOnLocationRef = useRef(false);
+
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [status, setStatus] = useState("読み込み中…");
   const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
   const [selected, setSelected] = useState<MapShrine | null>(null);
   const filtersRef = useRef(filters);
 
@@ -263,6 +291,51 @@ export function ShrineMap({
     scheduleReload();
   }
 
+  function moveToLocation({ latitude, longitude }: CurrentLocation) {
+    const map = mapRef.current;
+    map?.setView([latitude, longitude], Math.max(map.getZoom(), CURRENT_LOCATION_ZOOM));
+  }
+
+  function drawLocation(location: CurrentLocation) {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!map || !L) return;
+    const position: [number, number] = [location.latitude, location.longitude];
+    locationMarkerRef.current ??= createLocationMarker(L, map, position);
+    locationMarkerRef.current.circle.setLatLng(position).setRadius(location.accuracy);
+    locationMarkerRef.current.dot.setLatLng(position);
+  }
+
+  /** 現在地の表示を始める。地図を開いている間は、移動に合わせて点も動く */
+  function startLocation() {
+    if (stopLocationRef.current) return;
+    let failed = false;
+    const stop = watchCurrentLocation(
+      (location) => {
+        locationRef.current = location;
+        setLocating(false);
+        setLocationError("");
+        drawLocation(location);
+        if (centerOnLocationRef.current) {
+          centerOnLocationRef.current = false;
+          moveToLocation(location);
+        }
+      },
+      (message) => {
+        // 一度表示できたあとの一時的な失敗では、最後の位置を残す
+        if (locationRef.current) return;
+        failed = true;
+        stopLocationRef.current?.();
+        stopLocationRef.current = null;
+        setLocating(false);
+        // 地図を開いただけのときは、頼まれていないので失敗を知らせない
+        if (centerOnLocationRef.current) setLocationError(message);
+        centerOnLocationRef.current = false;
+      },
+    );
+    if (!failed) stopLocationRef.current = stop;
+  }
+
   // 地図の作成（1回だけ）
   useEffect(() => {
     let cancelled = false;
@@ -287,7 +360,10 @@ export function ShrineMap({
       layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
 
-      map.on("click", () => setSelected(null));
+      map.on("click", () => {
+        setSelected(null);
+        setLocationError("");
+      });
       map.on("moveend", () => {
         const c = map!.getCenter();
         localStorage.setItem(
@@ -308,11 +384,19 @@ export function ShrineMap({
         setFilters(saved);
       }
       reload();
+      // 位置情報が許可済みなら、ボタンを押さなくても現在地の点を出す（地図は動かさない）
+      isLocationGranted().then((granted) => {
+        if (granted && !cancelled) startLocation();
+      });
     });
 
     return () => {
       cancelled = true;
       clearTimeout(timerRef.current);
+      stopLocationRef.current?.();
+      stopLocationRef.current = null;
+      locationRef.current = null;
+      locationMarkerRef.current = null;
       map?.remove();
       mapRef.current = null;
     };
@@ -321,19 +405,14 @@ export function ShrineMap({
   }, []);
 
   function showCurrentLocation() {
-    if (!navigator.geolocation) return;
+    setLocationError("");
+    if (locationRef.current) {
+      moveToLocation(locationRef.current);
+      return;
+    }
+    centerOnLocationRef.current = true;
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        mapRef.current?.setView([pos.coords.latitude, pos.coords.longitude], 14);
-      },
-      () => {
-        setLocating(false);
-        setStatus("現在地を取得できませんでした。");
-      },
-      { enableHighAccuracy: false, timeout: 10_000 },
-    );
+    startLocation();
   }
 
   return (
@@ -409,7 +488,12 @@ export function ShrineMap({
               <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
             </LineIcon>
           </button>
-          <div aria-live="polite" className="w-full sm:max-w-sm">
+          <div aria-live="polite" className="w-full space-y-3 sm:max-w-sm">
+            {locationError && (
+              <p className="pointer-events-auto rounded-xl bg-white px-4 py-3 text-sm shadow-lg">
+                {locationError}
+              </p>
+            )}
             {selected && (
               <div className="pointer-events-auto overflow-hidden rounded-xl bg-white shadow-lg">
                 <ShrineRow
@@ -422,7 +506,8 @@ export function ShrineMap({
           </div>
         </div>
       </div>
-      <p className="text-sm text-stone-600" aria-live="polite">
+      {/* min-h: 文言が出たり消えたりしても下の説明が動かないようにする */}
+      <p className="min-h-5 text-sm text-stone-600" aria-live="polite">
         {status}
       </p>
       <p className="text-xs text-stone-500">
