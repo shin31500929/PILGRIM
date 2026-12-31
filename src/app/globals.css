@@ -25,6 +25,8 @@ html {
 body {
   background: var(--color-washi);
   color: var(--color-stone-900);
+  /* 画面の切り欠きやステータスバーに内容が重ならないようにする（下はタブ列側で空ける） */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 /* 地図のピン（Leaflet が付ける枠を消す） */

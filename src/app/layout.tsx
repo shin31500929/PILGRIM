@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Noto_Sans_JP, Noto_Serif_JP } from "next/font/google";
 import "./globals.css";
 
@@ -20,6 +20,15 @@ export const metadata: Metadata = {
     template: "%s | PILGRIM",
   },
   description: "御朱印とともに、参拝の軌跡を記録する。",
+  appleWebApp: { capable: true, title: "PILGRIM", statusBarStyle: "default" },
+  // 日付や番地が電話番号のリンクになるのを防ぐ
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f8f5ef",
+  // ホーム画面から開いたとき、下部のタブ列をホームバーの後ろまで伸ばす（余白は safe-area-inset で取る）
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

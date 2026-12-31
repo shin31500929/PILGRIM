@@ -112,6 +112,16 @@ npm run dev
 
 http://localhost:3000 を開き、メールアドレスとパスワードで新規登録してから使います。
 
+### iPhone でアプリとして試す
+
+```bash
+npm run build
+ipconfig getifaddr en0   # Mac の IP アドレス
+npm run start
+```
+
+同じ Wi-Fi につないだ iPhone の Safari で `http://<Mac の IP アドレス>:3000` を開き、共有ボタンの「ホーム画面に追加」を選びます。追加したアイコンから開くと、全画面のアプリとして使えます（Mac で `npm run start` が動いている間だけ）。https ではないため、地図の現在地ボタンは使えません。
+
 ## Project Structure
 
 ```text
