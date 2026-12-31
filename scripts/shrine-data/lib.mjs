@@ -124,6 +124,28 @@ export function normalizePlace(s) {
     .replace(/[〇零一二三四五六七八九十百千]+/g, (m) => String(kanjiToNumber(m)));
 }
 
+/**
+ * 名称の終わり方は神社・寺院と似ているが、寺社ではない法人。
+ * 楠公社（楠木正成をまつる神社）や報徳二宮神社のような寺社を巻き込まないよう、範囲を絞って書く。
+ * 取り込み済みの行は supabase/migrations/20270101054500_remove_non_shrine_corporations.sql が
+ * 同じ条件で消しているので、条件を増やすときは新しいマイグレーションも追加する。
+ */
+const NOT_SHRINE_OR_TEMPLE = new RegExp(
+  [
+    "(土地開発|住宅供給|道路)公社$",
+    "報[徳德](社|遠譲社.*|白岩社|小野社|気賀社)$", // 二宮尊徳の教えを広める報徳運動の団体
+    "赤十字社$",
+    "共同救護社$",
+    "カトリック|トラピスト|トラピスチヌ|シトー会|聖体奉仕会|基督教", // キリスト教
+    "イスラム",
+    "^自然社(.+教堂)?$", // 神社ではない教団とその教堂
+  ].join("|"),
+);
+
+export function isNotShrineOrTemple(name) {
+  return NOT_SHRINE_OR_TEMPLE.test(name);
+}
+
 /** 宗教法人の名称から神社か寺院かを判定する */
 export function kindFromName(name) {
   if (/(寺|院|庵|坊|堂|山)$/.test(name)) return "temple";
