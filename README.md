@@ -94,9 +94,11 @@ npx supabase start   # 表示された API_URL と PUBLISHABLE_KEY を .env.loca
    - `http://localhost:3000/auth/callback`
    - `http://<Mac の名前>.local:3000/auth/callback`（スマホのブラウザから Mac につなぐ場合）
    - `com.shin31500929.pilgrim://auth/callback`（iPhone アプリ）
-5. Supabase の Authentication > Sign In / Providers > Email で「Confirm email」を有効にします。他人のメールアドレスで先に作られたアカウントに、あとから Google の本人が紐付いてしまうのを防ぐためです。
+5. Google でログインできることを確かめてから、Supabase の Authentication > Sign In / Providers > Email を無効にします。画面にはメールアドレスでのログインはありませんが、有効なままだと API からは登録でき、他人のメールアドレスで先に作られたアカウントに、あとから Google の本人が紐付くおそれがあります。
 
-以前メールアドレスで登録した人は、そのままログインできます。同じメールアドレスの Google アカウントで入ると、同じアカウントに紐付きます。
+以前メールアドレスで登録した人は、同じメールアドレスの Google アカウントで入ると、同じアカウントに紐付きます。違うメールアドレスの Google アカウントで入ると、記録のない新しいアカウントになります。
+
+ローカルの Supabase で使う場合は、Google のクライアントの Authorized redirect URIs に `http://127.0.0.1:54321/auth/v1/callback` を追加し、`supabase/config.jsonc` の `auth.external.google` を有効にして、環境変数 `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` と `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` を設定してから `npx supabase start` を実行します。
 
 ### 寺社データ（寺社マスタ）の取り込み
 
@@ -146,7 +148,7 @@ PILGRIM_APP_URL=http://$(scutil --get LocalHostName).local:3000 npx cap sync ios
 npx cap open ios
 ```
 
-Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。`ios/` や `capacitor.config.ts` を変えたときは、`npx cap sync ios` からやり直してアプリを入れ直します。接続先を変えるときも `PILGRIM_APP_URL` を変えて同じ手順を行います。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
+Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。起動画面の絵の元データは `ios/splash/` の SVG で、アプリには PNG に書き出したものを `Assets.xcassets` に入れています。`ios/` や `capacitor.config.ts` を変えたときは、`npx cap sync ios` からやり直してアプリを入れ直します。接続先を変えるときも `PILGRIM_APP_URL` を変えて同じ手順を行います。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
 
 ## Project Structure
 
