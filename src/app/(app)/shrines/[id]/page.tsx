@@ -5,6 +5,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { KindIcon, PinIcon } from "@/components/icons";
 import { Scenery } from "@/components/scenery";
 import { BackLink, ButtonLink, EmptyState, LinkTabs } from "@/components/ui";
+import { WishButton } from "@/components/wish-button";
 import { SHRINE_KIND_LABELS, formatDateWithDay } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
 import { requireUser } from "@/lib/supabase/server";
@@ -14,11 +15,11 @@ import { ShrineNoteForm } from "./shrine-note-form";
 
 async function getShrine(id: string) {
   const { supabase, user } = await requireUser();
-  // 参拝記録・御朱印・メモは RLS により自分の分だけが返る
+  // 参拝記録・御朱印・メモ・行きたいは RLS により自分の分だけが返る
   const { data } = await supabase
     .from("shrines")
     .select(
-      "*, visits(id, visited_on, notes), goshuin(id, received_on, thumbnail_path), shrine_notes(notes)",
+      "*, visits(id, visited_on, notes), goshuin(id, received_on, thumbnail_path), shrine_notes(notes), wishlist(shrine_id)",
     )
     .eq("id", id)
     .order("visited_on", { referencedTable: "visits", ascending: false })
@@ -33,6 +34,7 @@ async function getShrine(id: string) {
     ...data,
     isMine: data.user_id === user.id,
     myNotes: data.shrine_notes[0]?.notes ?? null,
+    wished: data.wishlist.length > 0,
     goshuinCards: data.goshuin.map((g) => ({
       id: g.id,
       received_on: g.received_on,
@@ -69,6 +71,14 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
           />
           <div className="absolute top-3 left-6 rounded-full bg-white/85 pl-3">
             <BackLink href="/shrines" label="探すへ戻る" />
+          </div>
+          <div className="absolute top-3 right-4">
+            <WishButton
+              key={shrine.id}
+              shrineId={shrine.id}
+              shrineName={shrine.name}
+              initialWished={shrine.wished}
+            />
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-start justify-between gap-3">

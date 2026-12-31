@@ -3,15 +3,16 @@
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
-import { LineIcon, TEMPLE_PATH, TORII_PATH } from "@/components/icons";
+import { BOOKMARK_PATH, LineIcon, TEMPLE_PATH, TORII_PATH } from "@/components/icons";
 import { ShrineRow } from "@/components/shrine-row";
+import { WishButton } from "@/components/wish-button";
 import type { MapShrines, ShrineKind } from "@/lib/database.types";
 import { PREFECTURES } from "@/lib/format";
 import { PREFECTURE_BOUNDS } from "@/lib/prefecture-bounds";
 
 type MapShrine = MapShrines["shrines"][number];
 type Prefecture = (typeof PREFECTURES)[number];
-type VisitFilter = "all" | "visited" | "unvisited";
+type VisitFilter = "all" | "visited" | "unvisited" | "wished";
 type Filters = {
   kinds: Record<"shrine" | "temple", boolean>;
   visit: VisitFilter;
@@ -20,7 +21,7 @@ type Filters = {
 };
 
 /**
- * これより拡大したら全寺社を表示する（それ以下は自分が参拝した寺社だけ）。
+ * これより拡大したら全寺社を表示する（それ以下は参拝した寺社と「行きたい」寺社だけ）。
  * 都道府県を選んでいるときは件数が限られるので、拡大しなくても表示する
  */
 const MIN_ZOOM_FOR_ALL = 12;
@@ -38,6 +39,8 @@ const KIND_COLORS: Record<ShrineKind, string> = {
   temple: "#5b4a8a",
   other: "#57534e",
 };
+/** まだ参拝していない「行きたい」寺社のピン（globals.css の --color-wish と同じ色） */
+const WISH_COLOR = "#a8660a";
 const KIND_LABELS: Record<ShrineKind, string> = { shrine: "神社", temple: "寺院", other: "その他" };
 
 const TILE_ATTRIBUTION =
@@ -71,7 +74,7 @@ function loadSavedFilters(): Filters {
     if (saved) {
       return {
         kinds: { shrine: saved.kinds?.shrine !== false, temple: saved.kinds?.temple !== false },
-        visit: ["visited", "unvisited"].includes(saved.visit) ? saved.visit : "all",
+        visit: ["visited", "unvisited", "wished"].includes(saved.visit) ? saved.visit : "all",
         prefecture: PREFECTURES.includes(saved.prefecture) ? saved.prefecture : "",
       };
     }
@@ -81,10 +84,14 @@ function loadSavedFilters(): Filters {
   return DEFAULT_FILTERS;
 }
 
-/** 参拝済み・御朱印ありの寺社のピン */
-function pinHtml(kind: ShrineKind) {
+/** 自分に関わる寺社のピン。参拝済みは種別の色、未参拝の「行きたい」は黄土色で、「行きたい」にはしおりを付ける */
+function pinHtml({ kind, wished, visited, has_goshuin }: MapShrine) {
   const symbol = kind === "temple" ? TEMPLE_PATH : TORII_PATH;
-  return `<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="true"><path d="M16 39S30 25.5 30 15a14 14 0 1 0-28 0c0 10.5 14 24 14 24Z" fill="${KIND_COLORS[kind]}" stroke="#fff" stroke-width="2"/><path d="${symbol}" fill="#fff" fill-rule="evenodd" transform="translate(8 6.5) scale(.667)"/></svg>`;
+  const color = visited || has_goshuin ? KIND_COLORS[kind] : WISH_COLOR;
+  const badge = wished
+    ? `<circle cx="25" cy="7" r="6.5" fill="#fff" stroke="${WISH_COLOR}"/><path d="${BOOKMARK_PATH}" fill="${WISH_COLOR}" transform="translate(20.2 2.2) scale(.4)"/>`
+    : "";
+  return `<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="true"><path d="M16 39S30 25.5 30 15a14 14 0 1 0-28 0c0 10.5 14 24 14 24Z" fill="${color}" stroke="#fff" stroke-width="2"/><path d="${symbol}" fill="#fff" fill-rule="evenodd" transform="translate(8 6.5) scale(.667)"/>${badge}</svg>`;
 }
 
 function selectedDetail(s: MapShrine) {
@@ -92,6 +99,7 @@ function selectedDetail(s: MapShrine) {
     KIND_LABELS[s.kind],
     s.visited ? "参拝済み" : "未参拝",
     s.has_goshuin && "御朱印あり",
+    s.wished && "行きたい",
     (s.location_precision === "town" || s.location_precision === "city") && "位置はおおよそ",
   ]
     .filter(Boolean)
@@ -147,7 +155,9 @@ async function loadShrines({
   if (!kinds.shrine || !kinds.temple) params.set("kinds", kinds.shrine ? "shrine" : "temple");
   if (prefecture) params.set("pref", prefecture);
   if (visit === "unvisited") params.set("recorded", "0");
-  else if (visit === "visited" || !showsUnvisited) params.set("recorded", "1");
+  else if (visit === "visited") params.set("recorded", "1");
+  else if (visit === "wished") params.set("wished", "1");
+  else if (!showsUnvisited) params.set("mine", "1");
   const requestId = ++counter.current;
   setStatus("読み込み中…");
   let json: MapShrines;
@@ -165,13 +175,13 @@ async function loadShrines({
   const { shrines, total } = json;
   layer.clearLayers();
   for (const s of shrines) {
-    const mine = s.visited || s.has_goshuin;
+    const mine = s.visited || s.has_goshuin || s.wished;
     const position: [number, number] = [s.latitude, s.longitude];
     const marker = mine
       ? L.marker(position, {
           icon: L.divIcon({
             className: "shrine-pin",
-            html: pinHtml(s.kind),
+            html: pinHtml(s),
             iconSize: [32, 40],
             iconAnchor: [16, 39],
           }),
@@ -194,10 +204,15 @@ async function loadShrines({
   if (usesOsm) map.attributionControl.addAttribution(OSM_ATTRIBUTION);
   else map.attributionControl.removeAttribution(OSM_ATTRIBUTION);
 
-  const label = { all: "", visited: "参拝済み・御朱印ありの", unvisited: "未参拝の" }[visit];
+  const label = {
+    all: "",
+    visited: "参拝済み・御朱印ありの",
+    unvisited: "未参拝の",
+    wished: "「行きたい」",
+  }[visit];
   if (visit === "all" && !showsUnvisited) {
     setStatus(
-      `参拝した寺社 ${total.toLocaleString()} 件を表示中。地図を拡大するか都道府県を選ぶと、まだ参拝していない寺社も表示されます。`,
+      `参拝した寺社と「行きたい」寺社 ${total.toLocaleString()} 件を表示中。地図を拡大するか都道府県を選ぶと、ほかの寺社も表示されます。`,
     );
   } else if (total > shrines.length) {
     setStatus(
@@ -217,7 +232,7 @@ export function ShrineMap({
 }: {
   focus: { lat: number; lng: number } | null;
   /** 指定があれば、前回のしぼり込みの代わりに使う */
-  preset: Pick<Filters, "kinds" | "prefecture"> | null;
+  preset: Filters | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
@@ -298,11 +313,14 @@ export function ShrineMap({
       });
       // 寺社ページから場所を見に来たときは、その寺社が隠れないようにフィルターを使わない
       if (!focus) {
-        const saved = preset ? { ...DEFAULT_FILTERS, ...preset } : loadSavedFilters();
+        const saved = preset ?? loadSavedFilters();
         if (preset) {
           sessionStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(saved));
           if (preset.prefecture)
             map.fitBounds(PREFECTURE_BOUNDS[preset.prefecture], { animate: false });
+          // 「行きたい」リストから来たときは、前回の表示位置に関係なく全体を見せる
+          else if (preset.visit === "wished")
+            map.setView(JAPAN_VIEW.center, JAPAN_VIEW.zoom, { animate: false });
         }
         filtersRef.current = saved;
         setFilters(saved);
@@ -370,6 +388,7 @@ export function ShrineMap({
             <option value="all">すべて</option>
             <option value="visited">参拝済み・御朱印あり</option>
             <option value="unvisited">未参拝</option>
+            <option value="wished">行きたい</option>
           </select>
         </label>
         <label className="flex items-center gap-2">
@@ -411,11 +430,24 @@ export function ShrineMap({
           </button>
           <div aria-live="polite" className="w-full sm:max-w-sm">
             {selected && (
-              <div className="pointer-events-auto overflow-hidden rounded-xl bg-white shadow-lg">
-                <ShrineRow
-                  href={`/shrines/${selected.id}`}
-                  shrine={{ ...selected, prefecture: null }}
-                  detail={selectedDetail(selected)}
+              <div className="pointer-events-auto flex items-center rounded-xl bg-white pr-2 shadow-lg">
+                <div className="min-w-0 flex-1 overflow-hidden rounded-l-xl">
+                  <ShrineRow
+                    href={`/shrines/${selected.id}`}
+                    shrine={{ ...selected, prefecture: null }}
+                    detail={selectedDetail(selected)}
+                  />
+                </div>
+                <WishButton
+                  key={selected.id}
+                  shrineId={selected.id}
+                  shrineName={selected.name}
+                  initialWished={selected.wished}
+                  compact
+                  onSaved={(wished) => {
+                    setSelected((s) => (s?.id === selected.id ? { ...s, wished } : s));
+                    scheduleReload();
+                  }}
                 />
               </div>
             )}
@@ -426,7 +458,7 @@ export function ShrineMap({
         {status}
       </p>
       <p className="text-xs text-stone-500">
-        しるしの付いたピンは参拝済み・御朱印ありの寺社です。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
+        赤と紫のピンは参拝済み・御朱印ありの寺社、しおりの付いたピンは「行きたい」寺社です。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
       </p>
     </div>
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
-import { CalendarIcon, ChevronIcon, PinIcon, ToriiIcon } from "@/components/icons";
+import { BookmarkIcon, CalendarIcon, ChevronIcon, PinIcon, ToriiIcon } from "@/components/icons";
 import { PageHeader, StatCard, buttonClass } from "@/components/ui";
 import { PREFECTURES } from "@/lib/format";
 import { getStats, statItems } from "@/lib/stats";
@@ -12,7 +12,10 @@ export const metadata: Metadata = { title: "マイ" };
 
 export default async function MyPage() {
   const { supabase, user } = await requireUser();
-  const stats = await getStats(supabase);
+  const [stats, wishlist] = await Promise.all([
+    getStats(supabase),
+    supabase.from("wishlist").select("shrine_id", { count: "exact", head: true }),
+  ]);
   const since = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     year: "numeric",
@@ -36,6 +39,12 @@ export default async function MyPage() {
 
         <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl bg-white shadow-sm">
           <MenuItem href="/map" icon={<PinIcon />} label="参拝マップ" />
+          <MenuItem
+            href="/wishlist"
+            icon={<BookmarkIcon />}
+            label="行きたい"
+            aside={wishlist.count ? `${wishlist.count.toLocaleString()} 件` : undefined}
+          />
           <MenuItem
             href="/prefectures"
             icon={<ToriiIcon />}

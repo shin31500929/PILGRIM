@@ -97,6 +97,17 @@ export function PinIcon({ className }: IconProps) {
   );
 }
 
+/** 「行きたい」のしるし（24×24）。地図のピンでも同じ形を使う */
+export const BOOKMARK_PATH = "M6.5 3.5h11v17L12 16.2 6.5 20.5z";
+
+export function BookmarkIcon({ className, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <LineIcon className={className}>
+      <path d={BOOKMARK_PATH} className={filled ? "fill-current" : undefined} />
+    </LineIcon>
+  );
+}
+
 export function CalendarIcon({ className }: IconProps) {
   return (
     <LineIcon className={className}>
