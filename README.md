@@ -11,7 +11,7 @@ PILGRIMは、神社や寺院への参拝記録と御朱印を管理するため�
 ## Features
 
 ### 画面
-下部のタブで「ホーム」「探す」「記録」「コレクション」「マイ」を切り替えます。地図は「探す」と「マイ」から、訪れた都道府県の一覧は「マイ」から開けます。
+下部のタブで「ホーム」「探す」「記録」「コレクション」「マイページ」を切り替えます。地図は「探す」と「マイページ」から、訪れた都道府県の一覧は「マイページ」から開けます。
 
 ### 1. 御朱印の記録
 - 御朱印の写真を保存（背景を削り、傾きを直して、スキャンしたような画像にして保存）
@@ -83,7 +83,20 @@ npx supabase db push --remote
 npx supabase start   # 表示された API_URL と PUBLISHABLE_KEY を .env.local に設定
 ```
 
-メール確認を有効にしている場合は、Supabase の Authentication > URL Configuration で Site URL（例：`http://localhost:3000`）を設定してください。確認メールのリンクは `/auth/confirm` に戻ってきます。
+### Google ログインの設定
+
+新規登録とログインは Google アカウントで行います。クラウドの Supabase を使う場合は、最初に一度だけ設定します。
+
+1. [Google Auth Platform](https://console.cloud.google.com/auth/overview) でプロジェクトを作り、Branding（アプリ名と連絡先）と Audience（External）を設定します。公開状態が Testing の間は、Test users に追加した Google アカウントだけがログインできます。
+2. Clients で種類が「Web application」のクライアントを作り、Authorized redirect URIs に `https://<project-ref>.supabase.co/auth/v1/callback` を追加します。
+3. Supabase の Authentication > Sign In / Providers > Google を有効にして、2 の Client ID と Client Secret を入力します。Client Secret はリポジトリや `.env.local` には入れません。
+4. Supabase の Authentication > URL Configuration の Redirect URLs に、開く URL ごとの戻り先を追加します。登録がない URL からログインすると、Site URL に戻されて失敗します。
+   - `http://localhost:3000/auth/callback`
+   - `http://<Mac の名前>.local:3000/auth/callback`（スマホのブラウザから Mac につなぐ場合）
+   - `com.shin31500929.pilgrim://auth/callback`（iPhone アプリ）
+5. Supabase の Authentication > Sign In / Providers > Email で「Confirm email」を有効にします。他人のメールアドレスで先に作られたアカウントに、あとから Google の本人が紐付いてしまうのを防ぐためです。
+
+以前メールアドレスで登録した人は、そのままログインできます。同じメールアドレスの Google アカウントで入ると、同じアカウントに紐付きます。
 
 ### 寺社データ（寺社マスタ）の取り込み
 
@@ -110,7 +123,30 @@ SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_SECRET_KEY=<secret key> 
 npm run dev
 ```
 
-http://localhost:3000 を開き、メールアドレスとパスワードで新規登録してから使います。
+http://localhost:3000 を開き、「Google で続行」から登録して使います。
+
+### iPhone でアプリとして試す
+
+```bash
+npm run build
+ipconfig getifaddr en0   # Mac の IP アドレス
+npm run start
+```
+
+同じ Wi-Fi につないだ iPhone の Safari で `http://<Mac の IP アドレス>:3000` を開き、共有ボタンの「ホーム画面に追加」を選びます。追加したアイコンから開くと、全画面のアプリとして使えます（Mac で `npm run start` が動いている間だけ）。https ではないため、地図の現在地ボタンは使えません。
+
+### iPhone のアプリとして入れる（Xcode）
+
+`ios/` は [Capacitor](https://capacitorjs.com/) の Xcode プロジェクトで、指定した URL で動いている PILGRIM を全画面のアプリとして表示します。Mac（Xcode 26 以上、Node.js 22 以上）と、USB でつないだ iPhone が必要です。
+
+```bash
+npm install
+npm run build && npm run start                       # 別のターミナルで動かしたままにする
+PILGRIM_APP_URL=http://$(scutil --get LocalHostName).local:3000 npx cap sync ios
+npx cap open ios
+```
+
+Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。`ios/` や `capacitor.config.ts` を変えたときは、`npx cap sync ios` からやり直してアプリを入れ直します。接続先を変えるときも `PILGRIM_APP_URL` を変えて同じ手順を行います。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
 
 ## Project Structure
 
@@ -126,7 +162,7 @@ PILGRIM/
 │   │   │   └── goshuin/          # 御朱印の一覧（ギャラリー）・詳細・編集
 │   │   ├── api/shrines/in-bounds # 地図の表示範囲の寺社を返す API
 │   │   ├── login/                # ログイン・新規登録
-│   │   └── auth/confirm/         # 確認メールからの戻り先
+│   │   └── auth/                 # Google ログインの開始（google）と戻り先（callback）
 │   ├── components/               # 共通UI
 │   ├── lib/
 │   │   ├── supabase/             # Supabase クライアント（サーバー用・proxy 用）
@@ -151,6 +187,11 @@ PILGRIM/
 - 地図は、種別（神社／寺院）、参拝済み・未参拝、都道府県でしぼり込めます。全国表示では自分が参拝した寺社だけを表示し、拡大するか都道府県を選ぶと未参拝の寺社も表示します（一度に最大3,000件）。
 - 寺社は名称・ふりがな・所在地から、参拝記録と御朱印は寺社名・所在地・メモ・日付から探せます。空白で区切るとすべての語を含むものを探します。
 - 全角・半角、カタカナ・ひらがな、「ヶ」と「ケ」の違いは区別しません。変換はデータベースの `normalize_search_text` と `src/lib/search.ts` の両方にあるので、変えるときは両方をそろえてください。
+
+### プロフィール
+
+- 自分で決めたユーザー名とプロフィール画像の保存場所は、テーブルではなく Supabase Auth の `user_metadata`（`display_name` と `avatar_path`）に保存します。設定していなければ Google アカウントの名前と画像を表示します。
+- プロフィール画像は中央を正方形に切り抜いて512pxに縮小し、バケット `goshuin` に `<ユーザーID>/avatar_<ランダムな文字列>.jpg`（または `.webp`）として保存します。画像を変えると古いファイルは削除します。
 
 ### 御朱印の写真の保存方法
 

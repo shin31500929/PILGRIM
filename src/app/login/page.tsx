@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ToriiIcon } from "@/components/icons";
 import { Scenery } from "@/components/scenery";
+import { FormError } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "ログイン" };
@@ -25,10 +26,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             あなただけの巡礼コレクションに。
           </p>
         </div>
-        {error === "confirm" && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-            メールの確認に失敗しました。もう一度お試しください。
-          </p>
+        {error === "google" && (
+          <FormError message="Google でログインできませんでした。もう一度お試しください。" />
         )}
         <LoginForm />
       </div>
