@@ -4,14 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type FormState, isIsoDate, submittedValues, textOrNull } from "@/lib/form-state";
 import { GOSHUIN_BUCKET, goshuinPaths, removeImages } from "@/lib/goshuin";
-import { MAX_IMAGE_BYTES } from "@/lib/image-limits";
+import { IMAGE_TYPES, parseImage } from "@/lib/image-file";
 import { requireUser } from "@/lib/supabase/server";
-
-const IMAGE_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 
 function parseDetails(formData: FormData) {
   const fieldErrors: Record<string, string> = {};
@@ -23,26 +17,12 @@ function parseDetails(formData: FormData) {
   return { fieldErrors, receivedOn, visitId: textOrNull(formData.get("visit_id")), notes };
 }
 
-function imageFile(value: FormDataEntryValue | null): File | null {
-  if (!(value instanceof File) || value.size === 0) return null;
-  return value;
-}
-
 function positiveInt(value: FormDataEntryValue | null): number | null {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 && n < 100_000 ? n : null;
 }
 
 type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
-
-/** 送られた画像を確かめて取り出す。送られていなければ null */
-function parseImage(formData: FormData, name: string): { file: File | null; error?: string } {
-  const file = imageFile(formData.get(name));
-  if (file && !IMAGE_TYPES[file.type])
-    return { file: null, error: "JPEG・PNG・WebP の画像を選んでください。" };
-  if (file && file.size > MAX_IMAGE_BYTES) return { file: null, error: "写真が大きすぎます。" };
-  return { file };
-}
 
 /** 保存する画像・サムネイル・元の写真（切り抜いたときだけ） */
 function parseImages(formData: FormData) {
