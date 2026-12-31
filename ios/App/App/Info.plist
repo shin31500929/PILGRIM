@@ -76,7 +76,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>同じ Wi-Fi の Mac で動いている PILGRIM に接続するために使います。</string>
 	<key>NSCameraUsageDescription</key>
-	<string>御朱印の写真を撮るために使います。</string>
+	<string>御朱印や参拝の写真を撮るために使います。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>地図に現在地の周りの寺社を表示するために使います。</string>
 </dict>

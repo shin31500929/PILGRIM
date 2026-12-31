@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PhotoStrip } from "@/components/photo-strip";
 import { RecordSearchForm } from "@/components/record-search-form";
 import { ShrineThumb } from "@/components/shrine-row";
 import { ButtonLink, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
 import { SHRINE_KIND_LABELS, formatDate, formatDateDots, formatDateWithDay } from "@/lib/format";
 import { matchesTerms, searchTerms } from "@/lib/search";
 import { requireUser } from "@/lib/supabase/server";
+import { photosByVisit } from "@/lib/visit-photos";
 
 export const metadata: Metadata = { title: "参拝履歴" };
 
@@ -17,10 +19,11 @@ export default async function VisitsPage({ searchParams }: PageProps<"/visits">)
   const { data, error } = await supabase
     .from("visits")
     .select(
-      "id, visited_on, notes, shrine:shrines!inner(id, name, name_kana, kind, prefecture, address)",
+      "id, visited_on, notes, shrine:shrines!inner(id, name, name_kana, kind, prefecture, address), visit_photos(id, image_path, thumbnail_path)",
     )
     .order("visited_on", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("created_at", { referencedTable: "visit_photos" });
 
   if (error) throw new Error("参拝記録を読み込めませんでした。");
 
@@ -36,6 +39,8 @@ export default async function VisitsPage({ searchParams }: PageProps<"/visits">)
       formatDateDots(v.visited_on),
     ]),
   );
+
+  const photos = await photosByVisit(supabase, visits);
 
   // 年ごとにまとめる
   const byYear = new Map<string, typeof visits>();
@@ -105,6 +110,10 @@ export default async function VisitsPage({ searchParams }: PageProps<"/visits">)
                           {v.notes}
                         </p>
                       )}
+                      <PhotoStrip
+                        photos={photos.get(v.id) ?? []}
+                        label={`${v.shrine.name} ${formatDateWithDay(v.visited_on)} の参拝`}
+                      />
                     </div>
                     <Link
                       href={`/visits/${v.id}/edit`}

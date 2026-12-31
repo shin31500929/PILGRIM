@@ -4,7 +4,6 @@ import { ShrineThumb } from "@/components/shrine-row";
 import { PageHeader } from "@/components/ui";
 import { SHRINE_KIND_LABELS, todayInJapan } from "@/lib/format";
 import { requireUser } from "@/lib/supabase/server";
-import { createVisit } from "../../../../visits/actions";
 import { VisitForm } from "../../../../visits/visit-form";
 
 export const metadata: Metadata = { title: "参拝を記録" };
@@ -33,9 +32,8 @@ export default async function NewVisitPage({ params }: PageProps<"/shrines/[id]/
           </div>
         </div>
         <VisitForm
-          action={createVisit.bind(null, shrine.id)}
+          shrineId={shrine.id}
           defaultDate={todayInJapan()}
-          submitLabel="保存する"
           cancelHref={`/shrines/${shrine.id}`}
         />
       </div>
