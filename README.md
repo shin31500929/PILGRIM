@@ -122,6 +122,19 @@ npm run start
 
 同じ Wi-Fi につないだ iPhone の Safari で `http://<Mac の IP アドレス>:3000` を開き、共有ボタンの「ホーム画面に追加」を選びます。追加したアイコンから開くと、全画面のアプリとして使えます（Mac で `npm run start` が動いている間だけ）。https ではないため、地図の現在地ボタンは使えません。
 
+### iPhone のアプリとして入れる（Xcode）
+
+`ios/` は [Capacitor](https://capacitorjs.com/) の Xcode プロジェクトで、指定した URL で動いている PILGRIM を全画面のアプリとして表示します。Mac（Xcode 26 以上、Node.js 22 以上）と、USB でつないだ iPhone が必要です。
+
+```bash
+npm install
+npm run build && npm run start                       # 別のターミナルで動かしたままにする
+PILGRIM_APP_URL=http://$(scutil --get LocalHostName).local:3000 npx cap sync ios
+npx cap open ios
+```
+
+Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。接続先を変えるときは `PILGRIM_APP_URL` を変えて `npx cap sync ios` からやり直します。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
+
 ## Project Structure
 
 ```text
