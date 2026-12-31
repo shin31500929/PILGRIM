@@ -119,7 +119,7 @@ SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_SECRET_KEY=<secret key> 
 
 - Secret key は Supabase ダッシュボードの Project Settings > API Keys にあります。寺社マスタを書き込むためだけに使い、`.env.local` には入れません。ローカルでは `npx supabase status` の SECRET_KEY を使います。
 - データの出典（いずれも出典を表示すれば加工・利用できます。地図と寺社ページに表示しています）
-  - 名称・所在地：[国税庁法人番号公表サイト](https://www.houjin-bangou.nta.go.jp/)の全件データから、名称が神社・寺院らしい宗教法人（約15万件）を抽出
+  - 名称・所在地：[国税庁法人番号公表サイト](https://www.houjin-bangou.nta.go.jp/)の全件データから、名称が神社・寺院らしい宗教法人（約15万件）を抽出。土地開発公社や報徳社、修道院など、名称の終わり方が似ているだけの法人は除きます（`scripts/shrine-data/lib.mjs` の `isNotShrineOrTemple`）
   - 位置：所在地を[国土交通省 位置参照情報](https://nlftp.mlit.go.jp/isj/)（街区・大字町丁目）と照合して算出。番地まで一致したもの約49%、町丁目・大字まで約49%で、町丁目どまりのものは数百m〜数kmずれることがあります
   - 位置・Webサイト・Wikipedia など（任意）：[OpenStreetMap](https://www.openstreetmap.org/copyright)（ODbL、© OpenStreetMap contributors）。名称と距離で照合して上書きし、法人番号データにない寺社は追加します
 - 神社庁や各宗派の資料はサイトごとに転載条件が異なるため取り込まず、寺社ページから検索できるようにしています。
@@ -164,7 +164,7 @@ PILGRIM/
 │   │   ├── (app)/                # ログインが必要な画面
 │   │   │   ├── map/              # 地図（寺社のピン表示・フィルター）
 │   │   │   ├── shrines/          # 寺社の検索・詳細（既存情報と自分のメモ）、寺社ごとの御朱印追加
-│   │   │   │                     # データにない寺社は自分で追加・編集もできる
+│   │   │   │                     # データにない寺社は地図で位置を選んで登録・編集できる
 │   │   │   ├── wishlist/         # 「行きたい」リスト
 │   │   │   ├── lists/            # 自分で作るリスト
 │   │   │   ├── visits/           # 参拝記録の一覧・編集（参拝日の変更）

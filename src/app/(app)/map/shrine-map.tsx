@@ -383,7 +383,6 @@ export function ShrineMap({
       map.on("click", () => {
         setSelected(null);
         setLocationError("");
-        setShowHelp(false);
       });
       map.on("moveend", () => {
         const c = map!.getCenter();
@@ -508,25 +507,7 @@ export function ShrineMap({
           className="h-[62vh] min-h-[360px] w-full overflow-hidden bg-stone-100 sm:rounded-xl"
         />
         <div className="pointer-events-none absolute inset-x-3 bottom-10 z-[1000] space-y-3">
-          <p
-            id="map-help"
-            hidden={!showHelp}
-            className="pointer-events-auto rounded-xl bg-white px-4 py-3 text-sm shadow-lg sm:max-w-sm"
-          >
-            赤と紫のピンは参拝済み・御朱印ありの寺社、黄土色のピンはまだ参拝していない「行きたい」やリストの寺社です。「行きたい」の寺社にはしおりが付きます。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
-          </p>
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setShowHelp((shown) => !shown)}
-              aria-expanded={showHelp}
-              aria-controls="map-help"
-              aria-label="地図の説明"
-              title="地図の説明"
-              className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-white text-xl font-bold text-stone-900 shadow-lg hover:text-vermilion"
-            >
-              ?
-            </button>
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={showCurrentLocation}
@@ -573,9 +554,31 @@ export function ShrineMap({
           </div>
         </div>
       </div>
-      <p className="text-sm text-stone-600" aria-live="polite">
-        {status}
-      </p>
+      <div className="flex items-start gap-1">
+        {/* 見た目は小さく、押せる範囲は広くする */}
+        <button
+          type="button"
+          onClick={() => setShowHelp((shown) => !shown)}
+          aria-expanded={showHelp}
+          aria-controls="map-help"
+          aria-label="地図の説明"
+          title="地図の説明"
+          className="-m-3 shrink-0 p-3 text-stone-500 hover:text-vermilion"
+        >
+          <LineIcon className="size-5">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5.5M12 7.5v.01" />
+          </LineIcon>
+        </button>
+        <div className="space-y-2 pl-1">
+          <p id="map-help" hidden={!showHelp} className="text-xs leading-5 text-stone-500">
+            赤と紫のピンは参拝済み・御朱印ありの寺社、黄土色のピンはまだ参拝していない「行きたい」やリストの寺社です。「行きたい」の寺社にはしおりが付きます。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
+          </p>
+          <p className="text-sm text-stone-600" aria-live="polite">
+            {status}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { type FormState, submittedValues, textOrNull } from "@/lib/form-state";
 import { goshuinPaths, removeImages } from "@/lib/goshuin";
 import { requireUser } from "@/lib/supabase/server";
 import { removeVisitPhotoFiles } from "@/lib/visit-photos";
+import { afterRegister, isAfterRegister } from "./after-register";
 
 const KINDS: ShrineKind[] = ["shrine", "temple", "other"];
 
@@ -54,7 +55,11 @@ function parseShrineForm(formData: FormData) {
   };
 }
 
-export async function createShrine(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function createShrine(
+  next: string | null,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const { fieldErrors, values } = parseShrineForm(formData);
   if (Object.keys(fieldErrors).length > 0)
     return { fieldErrors, values: submittedValues(formData) };
@@ -68,7 +73,9 @@ export async function createShrine(_prev: FormState, formData: FormData): Promis
     };
 
   revalidatePath("/shrines");
-  redirect(`/shrines/${data.id}`);
+  redirect(
+    isAfterRegister(next) ? afterRegister[next].recordHref(data.id) : `/shrines/${data.id}`,
+  );
 }
 
 export async function updateShrine(
