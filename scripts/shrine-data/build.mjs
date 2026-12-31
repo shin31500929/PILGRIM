@@ -13,6 +13,7 @@ import {
   ISJ_TOWN_VERSION,
   PREF_CODES,
   dataPath,
+  isNotShrineOrTemple,
   isjZipPath,
   kindFromName,
   normalizePlace,
@@ -33,6 +34,7 @@ async function loadReligiousCorporations() {
     if (r[8] !== "399" || r[18] || r[23] !== "1") continue;
     const name = r[6];
     if (NOT_RELIGIOUS.test(name) || !SHRINE_TEMPLE_NAME.test(name)) continue;
+    if (isNotShrineOrTemple(name)) continue;
     const kind = kindFromName(name);
     if (!kind || !byPref.has(r[13])) continue;
     byPref.get(r[13]).push({

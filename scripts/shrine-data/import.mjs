@@ -10,7 +10,7 @@
 // データから消えた寺社は削除しない（ユーザーの参拝記録や御朱印が紐づいていることがあるため）。
 import { createClient } from "@supabase/supabase-js";
 import { existsSync } from "node:fs";
-import { dataPath, fileLines } from "./lib.mjs";
+import { dataPath, fileLines, isNotShrineOrTemple } from "./lib.mjs";
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -97,6 +97,8 @@ async function flush(force = false) {
 
 for await (const line of fileLines(file)) {
   const r = { ...JSON.parse(line), source: "dataset", user_id: null };
+  // 以前の build.mjs で作ったファイルには、寺社ではない法人が残っていることがある
+  if (r.corporate_number && isNotShrineOrTemple(r.name)) continue;
   (r.corporate_number ? corp : osmOnly).push(r);
   await flush();
 }
