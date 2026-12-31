@@ -1,3 +1,5 @@
+import { AVATAR_EDGE, AVATAR_TARGET_BYTES } from "@/lib/image-limits";
+
 /**
  * ブラウザ内で写真を縮小・圧縮する。
  * 再エンコードするので、写真に含まれる位置情報などの EXIF も取り除かれる。
@@ -62,4 +64,23 @@ export async function resize(
     }
   }
   throw new Error("写真が大きすぎて保存できませんでした。");
+}
+
+/** 写真の中央を正方形に切り抜き、プロフィール画像の大きさにする */
+export async function squareAvatar(file: Blob): Promise<Blob> {
+  const bitmap = await decode(file);
+  try {
+    const edge = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = Math.min(edge, AVATAR_EDGE);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("画像を変換できませんでした。");
+    ctx.imageSmoothingQuality = "high";
+    const left = (bitmap.width - edge) / 2;
+    const top = (bitmap.height - edge) / 2;
+    ctx.drawImage(bitmap, left, top, edge, edge, 0, 0, canvas.width, canvas.height);
+    return (await resize(canvas, AVATAR_EDGE, AVATAR_TARGET_BYTES)).blob;
+  } finally {
+    bitmap.close();
+  }
 }
