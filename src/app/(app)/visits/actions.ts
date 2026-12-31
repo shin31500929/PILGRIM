@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type FormState, isIsoDate, textOrNull } from "@/lib/form-state";
 import { goshuinPaths, parseGoshuinImages, removeImages, uploadNewGoshuin } from "@/lib/goshuin";
+import { parseImage } from "@/lib/image-file";
 import { MAX_VISIT_PHOTOS } from "@/lib/image-limits";
-import { parseImage, parsePixels } from "@/lib/storage";
+import { parsePixels } from "@/lib/storage";
 import { requireUser } from "@/lib/supabase/server";
 import { removeVisitPhotoFiles, uploadVisitPhoto } from "@/lib/visit-photos";
 

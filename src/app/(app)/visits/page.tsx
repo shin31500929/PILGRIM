@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PhotoStrip } from "@/components/photo-strip";
 import { RecordSearchForm } from "@/components/record-search-form";
 import { ShrineThumb } from "@/components/shrine-row";
-import { ButtonLink, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyAction, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
 import { SHRINE_KIND_LABELS, formatDate, formatDateDots, formatDateWithDay } from "@/lib/format";
 import { matchesTerms, searchTerms } from "@/lib/search";
 import { requireUser } from "@/lib/supabase/server";
@@ -71,14 +71,7 @@ export default async function VisitsPage({ searchParams }: PageProps<"/visits">)
       {data.length > 0 && visits.length === 0 ? (
         <EmptyState>「{q}」に合う参拝記録は見つかりませんでした。</EmptyState>
       ) : byYear.size === 0 ? (
-        <EmptyState>
-          <p>まだ参拝記録がありません。</p>
-          <p className="mt-1 text-sm">
-            <Link href="/visits/new" className="text-vermilion underline">
-              最初の参拝を記録する
-            </Link>
-          </p>
-        </EmptyState>
+        <EmptyAction href="/visits/new">参拝を記録する</EmptyAction>
       ) : (
         <div className="space-y-8">
           {[...byYear.entries()].map(([year, items]) => (

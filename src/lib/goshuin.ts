@@ -1,7 +1,7 @@
 import "server-only";
+import { parseImage } from "@/lib/image-file";
 import {
   type Supabase,
-  parseImage,
   parsePixels,
   removeFiles,
   signedUrls,
@@ -9,7 +9,7 @@ import {
 } from "@/lib/storage";
 
 /** 御朱印の写真を保存する非公開バケット */
-const GOSHUIN_BUCKET = "goshuin";
+export const GOSHUIN_BUCKET = "goshuin";
 
 /** 保存場所の一覧から一時URLを発行する。発行できなかったものは含まれない。 */
 export function signedImageUrls(supabase: Supabase, paths: string[]) {
