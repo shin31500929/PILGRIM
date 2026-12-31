@@ -3,14 +3,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
 import { Avatar } from "@/components/avatar";
-import { CalendarIcon, ChevronIcon, PinIcon, ToriiIcon } from "@/components/icons";
+import { ChevronIcon, PinIcon, ToriiIcon } from "@/components/icons";
 import { ButtonLink, PageHeader, StatCard, buttonClass } from "@/components/ui";
 import { PREFECTURES } from "@/lib/format";
 import { getProfile } from "@/lib/profile";
 import { getStats, statItems } from "@/lib/stats";
 import { requireUser } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "マイ" };
+export const metadata: Metadata = { title: "マイページ" };
 
 export default async function MyPage() {
   const { supabase, user } = await requireUser();
@@ -27,7 +27,7 @@ export default async function MyPage() {
 
   return (
     <>
-      <PageHeader title="マイ" />
+      <PageHeader title="マイページ" />
       <div className="space-y-6">
         <div className="text-center">
           <Avatar url={profile.avatarUrl} className="mx-auto size-20" />
@@ -59,7 +59,6 @@ export default async function MyPage() {
             label="都道府県コレクション"
             aside={`${stats.prefectures.length} / ${PREFECTURES.length}`}
           />
-          <MenuItem href="/visits" icon={<CalendarIcon />} label="参拝履歴" />
         </ul>
 
         <form action={signOut} className="text-center">
