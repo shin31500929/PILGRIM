@@ -25,25 +25,23 @@ export default async function EditVisitPage({ params }: PageProps<"/visits/[id]/
   const photos = (await photosByVisit(supabase, [visit])).get(visit.id) ?? [];
 
   return (
-    <>
-      <PageHeader
-        backHref={`/shrines/${visit.shrine.id}?tab=visits`}
-        title={`${visit.shrine.name} の参拝記録`}
-        actions={
-          <DeleteButton
-            action={deleteVisit.bind(null, visit.id)}
-            confirmMessage={`${formatDate(visit.visited_on)} の参拝記録${photos.length > 0 ? `と写真 ${photos.length} 枚` : ""}を削除します。よろしいですか？`}
-          />
-        }
-      />
-      <div className="rounded-xl bg-white p-6 shadow-sm">
-        <VisitForm
-          shrineId={visit.shrine.id}
-          visit={{ id: visit.id, visited_on: visit.visited_on, notes: visit.notes, photos }}
-          defaultDate={visit.visited_on}
-          cancelHref={`/shrines/${visit.shrine.id}?tab=visits`}
+    <VisitForm
+      shrineId={visit.shrine.id}
+      header={
+        <PageHeader
+          backHref={`/shrines/${visit.shrine.id}?tab=visits`}
+          title={`${visit.shrine.name} の参拝記録`}
+          actions={
+            <DeleteButton
+              action={deleteVisit.bind(null, visit.id)}
+              confirmMessage={`${formatDate(visit.visited_on)} の参拝記録${photos.length > 0 ? `と写真 ${photos.length} 枚` : ""}を削除します。よろしいですか？`}
+            />
+          }
         />
-      </div>
-    </>
+      }
+      visit={{ id: visit.id, visited_on: visit.visited_on, notes: visit.notes, photos }}
+      defaultDate={visit.visited_on}
+      cancelHref={`/shrines/${visit.shrine.id}?tab=visits`}
+    />
   );
 }

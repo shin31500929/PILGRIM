@@ -19,9 +19,10 @@ export default async function NewVisitPage({ params }: PageProps<"/shrines/[id]/
   if (!shrine) notFound();
 
   return (
-    <>
-      <PageHeader title="参拝を記録" backHref={`/shrines/${shrine.id}`} />
-      <div className="space-y-6 rounded-xl bg-white p-6 shadow-sm">
+    <VisitForm
+      shrineId={shrine.id}
+      header={<PageHeader title="参拝を記録" backHref={`/shrines/${shrine.id}`} />}
+      summary={
         <div className="flex items-center gap-3">
           <ShrineThumb kind={shrine.kind} />
           <div className="min-w-0">
@@ -31,12 +32,9 @@ export default async function NewVisitPage({ params }: PageProps<"/shrines/[id]/
             </p>
           </div>
         </div>
-        <VisitForm
-          shrineId={shrine.id}
-          defaultDate={todayInJapan()}
-          cancelHref={`/shrines/${shrine.id}`}
-        />
-      </div>
-    </>
+      }
+      defaultDate={todayInJapan()}
+      cancelHref={`/shrines/${shrine.id}`}
+    />
   );
 }
