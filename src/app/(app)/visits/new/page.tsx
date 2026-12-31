@@ -14,6 +14,7 @@ export default async function ChooseVisitedShrinePage({ searchParams }: PageProp
         q={typeof q === "string" ? q : ""}
         prefecture={typeof pref === "string" ? pref : ""}
         action="/visits/new"
+        registerFor="visit"
         linkTo={(id) => `/shrines/${id}/visits/new`}
       />
     </>

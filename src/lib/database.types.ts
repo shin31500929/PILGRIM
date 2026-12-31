@@ -19,6 +19,8 @@ export type MapShrines = {
     location_precision: LocationPrecision | null;
     visited: boolean;
     has_goshuin: boolean;
+    /** 「行きたい」に入れている */
+    wished: boolean;
     from_osm: boolean;
   }[];
 };
@@ -103,6 +105,47 @@ export type Database = {
           },
         ];
       };
+      shrine_lists: {
+        Row: { id: string; user_id: string; name: string; created_at: string };
+        Insert: { id?: string; user_id?: string; name: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shrine_lists"]["Insert"]>;
+        Relationships: [];
+      };
+      shrine_list_items: {
+        Row: { list_id: string; shrine_id: string; created_at: string };
+        Insert: { list_id: string; shrine_id: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shrine_list_items"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "shrine_list_items_list_id_fkey";
+            columns: ["list_id"];
+            isOneToOne: false;
+            referencedRelation: "shrine_lists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shrine_list_items_shrine_id_fkey";
+            columns: ["shrine_id"];
+            isOneToOne: false;
+            referencedRelation: "shrines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      wishlist: {
+        Row: { user_id: string; shrine_id: string; created_at: string };
+        Insert: { user_id?: string; shrine_id: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["wishlist"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "wishlist_shrine_id_fkey";
+            columns: ["shrine_id"];
+            isOneToOne: false;
+            referencedRelation: "shrines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       visits: {
         Row: {
           id: string;
@@ -129,6 +172,38 @@ export type Database = {
             columns: ["shrine_id"];
             isOneToOne: false;
             referencedRelation: "shrines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      visit_photos: {
+        Row: {
+          id: string;
+          user_id: string;
+          visit_id: string;
+          image_path: string;
+          thumbnail_path: string;
+          image_width: number | null;
+          image_height: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          visit_id: string;
+          image_path: string;
+          thumbnail_path: string;
+          image_width?: number | null;
+          image_height?: number | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["visit_photos"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "visit_photos_visit_id_fkey";
+            columns: ["visit_id"];
+            isOneToOne: false;
+            referencedRelation: "visits";
             referencedColumns: ["id"];
           },
         ];
@@ -210,6 +285,12 @@ export type Database = {
           /** null=すべて, true=参拝済み・御朱印あり, false=未参拝 */
           recorded?: boolean | null;
           max_rows?: number;
+          /** true=「行きたい」に入れた寺社だけ */
+          only_wished?: boolean;
+          /** true=参拝済み・御朱印あり・行きたいのどれかに当てはまる寺社だけ */
+          only_mine?: boolean;
+          /** 指定すると、そのリストに入れた寺社だけ */
+          only_list?: string | null;
         };
         Returns: MapShrines;
       };
@@ -223,5 +304,6 @@ export type Database = {
 
 export type Shrine = Database["public"]["Tables"]["shrines"]["Row"];
 export type ShrineNote = Database["public"]["Tables"]["shrine_notes"]["Row"];
+export type WishlistItem = Database["public"]["Tables"]["wishlist"]["Row"];
 export type Visit = Database["public"]["Tables"]["visits"]["Row"];
 export type Goshuin = Database["public"]["Tables"]["goshuin"]["Row"];

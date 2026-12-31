@@ -4,7 +4,6 @@ import { ShrineThumb } from "@/components/shrine-row";
 import { PageHeader } from "@/components/ui";
 import { SHRINE_KIND_LABELS, todayInJapan } from "@/lib/format";
 import { requireUser } from "@/lib/supabase/server";
-import { createVisit } from "../../../../visits/actions";
 import { VisitForm } from "../../../../visits/visit-form";
 
 export const metadata: Metadata = { title: "参拝を記録" };
@@ -20,9 +19,10 @@ export default async function NewVisitPage({ params }: PageProps<"/shrines/[id]/
   if (!shrine) notFound();
 
   return (
-    <>
-      <PageHeader title="参拝を記録" backHref={`/shrines/${shrine.id}`} />
-      <div className="space-y-6 rounded-xl bg-white p-6 shadow-sm">
+    <VisitForm
+      shrineId={shrine.id}
+      header={<PageHeader title="参拝を記録" backHref={`/shrines/${shrine.id}`} />}
+      summary={
         <div className="flex items-center gap-3">
           <ShrineThumb kind={shrine.kind} />
           <div className="min-w-0">
@@ -32,13 +32,9 @@ export default async function NewVisitPage({ params }: PageProps<"/shrines/[id]/
             </p>
           </div>
         </div>
-        <VisitForm
-          action={createVisit.bind(null, shrine.id)}
-          defaultDate={todayInJapan()}
-          submitLabel="保存する"
-          cancelHref={`/shrines/${shrine.id}`}
-        />
-      </div>
-    </>
+      }
+      defaultDate={todayInJapan()}
+      cancelHref={`/shrines/${shrine.id}`}
+    />
   );
 }

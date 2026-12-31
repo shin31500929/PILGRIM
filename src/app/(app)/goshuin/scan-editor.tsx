@@ -21,7 +21,15 @@ const LOUPE_ZOOM = 2.5;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** 指で隠れる角を拡大して見せる */
-function Loupe({ source, point }: { source: ScanSource; point: Point }) {
+function Loupe({
+  source,
+  point,
+  className,
+}: {
+  source: ScanSource;
+  point: Point;
+  className: string;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
@@ -55,10 +63,7 @@ function Loupe({ source, point }: { source: ScanSource; point: Point }) {
       width={LOUPE_SIZE}
       height={LOUPE_SIZE}
       aria-hidden
-      // 動かしている角と反対側に出す
-      className={`pointer-events-none absolute top-2 rounded-full border-2 border-white shadow-lg ${
-        point.x < 0.5 ? "right-2" : "left-2"
-      }`}
+      className={`pointer-events-none absolute rounded-full border-2 border-white shadow-lg ${className}`}
     />
   );
 }
@@ -79,6 +84,15 @@ export function ScanEditor({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const { mode, corners } = settings;
   const cropping = mode !== "none";
+  // 縦長の写真は、スマホでも仕上がりと横に並べて1画面に収める。
+  // 横長の写真は並べると小さすぎて角を動かせないので、狭い画面では横スクロールで切り替える
+  const sideBySide = source.small.height >= source.small.width;
+  const sliderRef = useRef<HTMLDivElement>(null);
+  /** 横スクロールで仕上がりの側を見ているか */
+  const [showingResult, setShowingResult] = useState(false);
+  const sliding = cropping && !sideBySide;
+  /** つかんだ位置と角のずれ。触っただけで角が動かないようにする */
+  const grabOffset = useRef<Point>({ x: 0, y: 0 });
 
   useEffect(() => {
     const canvas = photoRef.current;
@@ -117,9 +131,20 @@ export function ScanEditor({
     const rect = photoRef.current?.getBoundingClientRect();
     if (dragging !== index || !rect) return;
     moveCorner(index, {
-      x: (event.clientX - rect.left) / rect.width,
-      y: (event.clientY - rect.top) / rect.height,
+      x: (event.clientX - rect.left) / rect.width + grabOffset.current.x,
+      y: (event.clientY - rect.top) / rect.height + grabOffset.current.y,
     });
+  }
+
+  function handlePointerDown(index: number, event: React.PointerEvent<HTMLButtonElement>) {
+    const rect = photoRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    grabOffset.current = {
+      x: corners[index].x - (event.clientX - rect.left) / rect.width,
+      y: corners[index].y - (event.clientY - rect.top) / rect.height,
+    };
+    setDragging(index);
   }
 
   function handleKeyDown(index: number, event: React.KeyboardEvent) {
@@ -133,6 +158,11 @@ export function ScanEditor({
     if (!delta) return;
     event.preventDefault();
     moveCorner(index, { x: corners[index].x + delta.x, y: corners[index].y + delta.y });
+  }
+
+  function slideTo(result: boolean) {
+    const slider = sliderRef.current;
+    slider?.scrollTo({ left: result ? slider.scrollWidth : 0, behavior: "smooth" });
   }
 
   function turn(by: number) {
@@ -161,14 +191,52 @@ export function ScanEditor({
         ))}
       </fieldset>
 
-      <div className={cropping ? "grid items-start gap-6 sm:grid-cols-2" : ""}>
+      {cropping && (
+        <p className={`text-sm ${source.detected ? "text-stone-600" : "text-vermilion"}`}>
+          {source.detected
+            ? "ずれていたら、丸を動かして紙の四隅に合わせてください。"
+            : "紙を自動で見つけられませんでした。丸を動かして紙の四隅に合わせてください。"}
+        </p>
+      )}
+
+      {sliding && (
+        <div className="flex rounded-lg border border-stone-200 bg-stone-100 p-1 sm:hidden">
+          {[false, true].map((result) => (
+            <button
+              key={String(result)}
+              type="button"
+              aria-pressed={showingResult === result}
+              onClick={() => slideTo(result)}
+              className={`min-h-10 flex-1 rounded-md text-sm ${
+                showingResult === result
+                  ? "bg-white font-bold text-stone-900 shadow-sm"
+                  : "text-stone-600"
+              }`}
+            >
+              {result ? "仕上がり" : "写真"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div
+        ref={sliderRef}
+        onScroll={(ev) => {
+          const { scrollLeft, scrollWidth, clientWidth } = ev.currentTarget;
+          setShowingResult(scrollLeft > (scrollWidth - clientWidth) / 2);
+        }}
+        className={
+          sliding
+            ? // 写真の端にある丸が切れないよう、内側に余白を取る
+              "-mx-3 flex snap-x snap-mandatory scroll-px-3 items-start gap-4 overflow-x-auto px-3 py-3 *:first:w-[90%] *:first:snap-start *:last:w-fit *:last:snap-end *:shrink-0 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:p-0 sm:*:first:w-auto sm:*:last:w-auto"
+            : cropping
+              ? "grid grid-cols-2 items-start gap-3 sm:gap-6"
+              : ""
+        }
+      >
         {cropping && (
-          <div className="space-y-2">
-            <p className={`text-sm ${source.detected ? "text-stone-600" : "text-vermilion"}`}>
-              {source.detected
-                ? "ずれていたら、丸を動かして紙の四隅に合わせてください。"
-                : "紙を自動で見つけられませんでした。丸を動かして紙の四隅に合わせてください。"}
-            </p>
+          <div className="min-w-0 space-y-2">
+            <p className={`text-sm text-stone-600 ${sliding ? "hidden sm:block" : ""}`}>写真</p>
             <div className="relative mx-auto w-fit select-none">
               <canvas
                 ref={photoRef}
@@ -200,10 +268,7 @@ export function ScanEditor({
                   type="button"
                   aria-label={`${CORNER_LABELS[i]}の角（矢印キーでも動かせます）`}
                   style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
-                  onPointerDown={(ev) => {
-                    ev.currentTarget.setPointerCapture(ev.pointerId);
-                    setDragging(i);
-                  }}
+                  onPointerDown={(ev) => handlePointerDown(i, ev)}
                   onPointerMove={(ev) => handlePointerMove(i, ev)}
                   onPointerUp={() => setDragging(null)}
                   onPointerCancel={() => setDragging(null)}
@@ -213,7 +278,14 @@ export function ScanEditor({
                   <span className="size-5 rounded-full border-2 border-vermilion bg-white/70 shadow group-focus-visible:ring-4 group-focus-visible:ring-vermilion/50" />
                 </button>
               ))}
-              {dragging !== null && <Loupe source={source} point={corners[dragging]} />}
+              {dragging !== null && !sideBySide && (
+                <Loupe
+                  source={source}
+                  point={corners[dragging]}
+                  // 動かしている角と反対側に出す
+                  className={`top-2 ${corners[dragging].x < 0.5 ? "right-2" : "left-2"}`}
+                />
+              )}
             </div>
             <div className="flex justify-center">
               <button
@@ -221,14 +293,22 @@ export function ScanEditor({
                 onClick={() => onChange({ ...settings, corners: source.initialCorners })}
                 className={smallButton}
               >
-                四隅を最初に戻す
+                四隅を戻す
               </button>
             </div>
           </div>
         )}
 
-        <div className="space-y-2">
-          <p className="text-sm text-stone-600">仕上がり</p>
+        <div className="relative min-w-0 space-y-2">
+          <p className={`text-sm text-stone-600 ${sliding ? "hidden sm:block" : ""}`}>仕上がり</p>
+          {/* 横に並べた写真は小さいので、角の拡大は写真を隠さないよう仕上がりの上に出す */}
+          {dragging !== null && sideBySide && (
+            <Loupe
+              source={source}
+              point={corners[dragging]}
+              className="top-9 left-1/2 -translate-x-1/2"
+            />
+          )}
           {previewError && (
             <p role="alert" className="text-sm text-red-700">
               {previewError}
@@ -238,16 +318,28 @@ export function ScanEditor({
             ref={previewRef}
             role="img"
             aria-label="仕上がりのプレビュー"
-            className={`mx-auto block max-h-[60vh] max-w-full rounded-md border border-stone-200 shadow-sm ${
-              previewError ? "hidden" : ""
-            }`}
+            className={`mx-auto block rounded-md border border-stone-200 shadow-sm ${
+              sliding
+                ? "max-h-60 max-w-[72vw] sm:max-h-[45vh] sm:max-w-full"
+                : "max-h-[45vh] max-w-full"
+            } ${previewError ? "hidden" : ""}`}
           />
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => turn(-1)} className={smallButton}>
-              ↺ 左に90°回す
+            <button
+              type="button"
+              aria-label="左に90°回す"
+              onClick={() => turn(-1)}
+              className={smallButton}
+            >
+              ↺ 左へ
             </button>
-            <button type="button" onClick={() => turn(1)} className={smallButton}>
-              ↻ 右に90°回す
+            <button
+              type="button"
+              aria-label="右に90°回す"
+              onClick={() => turn(1)}
+              className={smallButton}
+            >
+              ↻ 右へ
             </button>
           </div>
         </div>

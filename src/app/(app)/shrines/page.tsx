@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PinIcon, TempleIcon, ToriiIcon } from "@/components/icons";
+import { BookmarkIcon, PinIcon, TempleIcon, ToriiIcon } from "@/components/icons";
 import { Scenery } from "@/components/scenery";
-import { PageHeader, SectionHeader } from "@/components/ui";
+import { ButtonLink, PageHeader, SectionHeader } from "@/components/ui";
 import type { PREFECTURES } from "@/lib/format";
 import { ShrineSearch } from "./shrine-search";
 
@@ -25,14 +25,21 @@ export default async function ShrinesPage({ searchParams }: PageProps<"/shrines"
   const { q, pref } = await searchParams;
   return (
     <>
-      <PageHeader title="探す" />
+      <PageHeader
+        title="探す"
+        actions={
+          <ButtonLink href="/shrines/new" variant="secondary">
+            ＋ 寺社を登録
+          </ButtonLink>
+        }
+      />
       <ShrineSearch
         q={typeof q === "string" ? q : ""}
         prefecture={typeof pref === "string" ? pref : ""}
         action="/shrines"
         linkTo={(id) => `/shrines/${id}`}
       >
-        <nav aria-label="地図で探す" className="grid grid-cols-3 gap-3">
+        <nav aria-label="寺社の探し方" className="grid grid-cols-4 gap-2 sm:gap-3">
           <Tile
             href="/map?kind=shrine"
             label="神社"
@@ -40,6 +47,11 @@ export default async function ShrinesPage({ searchParams }: PageProps<"/shrines"
           />
           <Tile href="/map?kind=temple" label="寺院" icon={<TempleIcon className="size-8" />} />
           <Tile href="/map" label="地図" icon={<PinIcon className="size-8" />} />
+          <Tile
+            href="/wishlist"
+            label="行きたい"
+            icon={<BookmarkIcon className="size-8 text-wish" />}
+          />
         </nav>
         <section className="space-y-3">
           <SectionHeader title="都道府県から探す" href="/prefectures" />
