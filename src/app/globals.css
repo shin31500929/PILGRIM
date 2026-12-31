@@ -4,6 +4,8 @@
   /* 朱色・墨色・生成り・鈍色を基調にする */
   --color-vermilion: #c0392b;
   --color-vermilion-dark: #9c2b1f;
+  /* 「行きたい」のしるし */
+  --color-wish: #a8660a;
   --color-washi: #f8f5ef;
   --color-ink: #1e1e1e;
   --color-stone-50: #faf8f4;
@@ -34,4 +36,12 @@ body {
   background: none;
   border: 0;
   filter: drop-shadow(0 2px 2px rgb(30 30 30 / 0.3));
+}
+
+/* 地図の現在地 */
+.current-location {
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  background: #1a73e8;
+  box-shadow: 0 1px 6px rgb(30 30 30 / 0.45);
 }
