@@ -13,7 +13,8 @@ const config: CapacitorConfig = {
   backgroundColor: "#f8f5ef",
   // つながらないときは capacitor-web の案内を表示する
   server: { url, errorPath: "index.html" },
-  ios: { contentInset: "never" },
+  // サーバー側でアプリからのアクセスを見分ける（src/lib/app-shell.ts）
+  ios: { contentInset: "never", appendUserAgent: "PilgrimApp" },
 };
 
 export default config;
