@@ -127,7 +127,7 @@ export function normalizePlace(s) {
 /**
  * 名称の終わり方は神社・寺院と似ているが、寺社ではない法人。
  * 楠公社（楠木正成をまつる神社）や報徳二宮神社のような寺社を巻き込まないよう、範囲を絞って書く。
- * 取り込み済みの行は supabase/migrations/20261231210000_remove_non_shrine_corporations.sql が
+ * 取り込み済みの行は supabase/migrations/20261231220000_remove_non_shrine_corporations.sql が
  * 同じ条件で消しているので、条件を増やすときは新しいマイグレーションも追加する。
  */
 const NOT_SHRINE_OR_TEMPLE = new RegExp(
