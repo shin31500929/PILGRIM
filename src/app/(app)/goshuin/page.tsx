@@ -58,7 +58,7 @@ export default async function GoshuinListPage({ searchParams }: PageProps<"/gosh
       {goshuin.length > 0 && items.length === 0 ? (
         <EmptyState>「{q}」に合う御朱印は見つかりませんでした。</EmptyState>
       ) : items.length === 0 ? (
-        <EmptyAction href="/goshuin/new">最初の御朱印を追加する</EmptyAction>
+        <EmptyAction href="/goshuin/new">御朱印を追加する</EmptyAction>
       ) : (
         <>
           <p className="mb-4 text-sm text-stone-500">

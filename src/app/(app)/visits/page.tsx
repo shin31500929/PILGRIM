@@ -66,7 +66,7 @@ export default async function VisitsPage({ searchParams }: PageProps<"/visits">)
       {data.length > 0 && visits.length === 0 ? (
         <EmptyState>「{q}」に合う参拝記録は見つかりませんでした。</EmptyState>
       ) : byYear.size === 0 ? (
-        <EmptyAction href="/visits/new">最初の参拝を記録する</EmptyAction>
+        <EmptyAction href="/visits/new">参拝を記録する</EmptyAction>
       ) : (
         <div className="space-y-8">
           {[...byYear.entries()].map(([year, items]) => (

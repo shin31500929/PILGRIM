@@ -65,7 +65,7 @@ export default async function HomePage() {
         {visits.data.length === 0 ? (
           <EmptyState>
             <p className="mb-4">まだ参拝記録がありません。</p>
-            <ButtonLink href="/visits/new">最初の参拝を記録する</ButtonLink>
+            <ButtonLink href="/visits/new">参拝を記録する</ButtonLink>
           </EmptyState>
         ) : (
           <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl bg-white shadow-sm">
