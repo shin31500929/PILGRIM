@@ -258,6 +258,7 @@ export function ShrineMap({
   const [status, setStatus] = useState("読み込み中…");
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
+  const [showHelp, setShowHelp] = useState(false);
   const [selected, setSelected] = useState<MapShrine | null>(null);
   const filtersRef = useRef(filters);
 
@@ -363,6 +364,7 @@ export function ShrineMap({
       map.on("click", () => {
         setSelected(null);
         setLocationError("");
+        setShowHelp(false);
       });
       map.on("moveend", () => {
         const c = map!.getCenter();
@@ -473,22 +475,42 @@ export function ShrineMap({
           ref={containerRef}
           className="h-[62vh] min-h-[360px] w-full overflow-hidden bg-stone-100 sm:rounded-xl"
         />
-        <div className="pointer-events-none absolute inset-x-3 bottom-10 z-[1000] flex flex-col items-end gap-3">
-          <button
-            type="button"
-            onClick={showCurrentLocation}
-            disabled={locating}
-            aria-label={locating ? "現在地を取得中" : "現在地へ"}
-            title="現在地へ"
-            className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-white text-stone-900 shadow-lg hover:text-vermilion disabled:opacity-60"
+        <div className="pointer-events-none absolute inset-x-3 bottom-10 z-[1000] space-y-3">
+          <p
+            id="map-help"
+            hidden={!showHelp}
+            className="pointer-events-auto rounded-xl bg-white px-4 py-3 text-sm shadow-lg sm:max-w-sm"
           >
-            <LineIcon className={`size-6 ${locating ? "animate-pulse" : ""}`}>
-              <circle cx="12" cy="12" r="6.5" />
-              <circle cx="12" cy="12" r="1.5" />
-              <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
-            </LineIcon>
-          </button>
-          <div aria-live="polite" className="w-full space-y-3 sm:max-w-sm">
+            しるしの付いたピンは参拝済み・御朱印ありの寺社です。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
+          </p>
+          <div className="flex justify-between">
+            <button
+              type="button"
+              onClick={() => setShowHelp((shown) => !shown)}
+              aria-expanded={showHelp}
+              aria-controls="map-help"
+              aria-label="地図の説明"
+              title="地図の説明"
+              className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-white text-xl font-bold text-stone-900 shadow-lg hover:text-vermilion"
+            >
+              ?
+            </button>
+            <button
+              type="button"
+              onClick={showCurrentLocation}
+              disabled={locating}
+              aria-label={locating ? "現在地を取得中" : "現在地へ"}
+              title="現在地へ"
+              className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-white text-stone-900 shadow-lg hover:text-vermilion disabled:opacity-60"
+            >
+              <LineIcon className={`size-6 ${locating ? "animate-pulse" : ""}`}>
+                <circle cx="12" cy="12" r="6.5" />
+                <circle cx="12" cy="12" r="1.5" />
+                <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+              </LineIcon>
+            </button>
+          </div>
+          <div aria-live="polite" className="w-full space-y-3 sm:ml-auto sm:max-w-sm">
             {locationError && (
               <p className="pointer-events-auto rounded-xl bg-white px-4 py-3 text-sm shadow-lg">
                 {locationError}
@@ -506,12 +528,8 @@ export function ShrineMap({
           </div>
         </div>
       </div>
-      {/* min-h: 文言が出たり消えたりしても下の説明が動かないようにする */}
-      <p className="min-h-5 text-sm text-stone-600" aria-live="polite">
+      <p className="text-sm text-stone-600" aria-live="polite">
         {status}
-      </p>
-      <p className="text-xs text-stone-500">
-        しるしの付いたピンは参拝済み・御朱印ありの寺社です。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
       </p>
     </div>
   );
