@@ -85,8 +85,12 @@ export function ScanEditor({
   const { mode, corners } = settings;
   const cropping = mode !== "none";
   // 縦長の写真は、スマホでも仕上がりと横に並べて1画面に収める。
-  // 横長の写真は並べると小さすぎて角を動かせないので、狭い画面では縦に並べる
+  // 横長の写真は並べると小さすぎて角を動かせないので、狭い画面では横スクロールで切り替える
   const sideBySide = source.small.height >= source.small.width;
+  const sliderRef = useRef<HTMLDivElement>(null);
+  /** 横スクロールで仕上がりの側を見ているか */
+  const [showingResult, setShowingResult] = useState(false);
+  const sliding = cropping && !sideBySide;
   /** つかんだ位置と角のずれ。触っただけで角が動かないようにする */
   const grabOffset = useRef<Point>({ x: 0, y: 0 });
 
@@ -156,6 +160,11 @@ export function ScanEditor({
     moveCorner(index, { x: corners[index].x + delta.x, y: corners[index].y + delta.y });
   }
 
+  function slideTo(result: boolean) {
+    const slider = sliderRef.current;
+    slider?.scrollTo({ left: result ? slider.scrollWidth : 0, behavior: "smooth" });
+  }
+
   function turn(by: number) {
     onChange({ ...settings, turns: (settings.turns + by + 4) % 4 });
   }
@@ -190,16 +199,44 @@ export function ScanEditor({
         </p>
       )}
 
+      {sliding && (
+        <div className="flex rounded-lg border border-stone-200 bg-stone-100 p-1 sm:hidden">
+          {[false, true].map((result) => (
+            <button
+              key={String(result)}
+              type="button"
+              aria-pressed={showingResult === result}
+              onClick={() => slideTo(result)}
+              className={`min-h-10 flex-1 rounded-md text-sm ${
+                showingResult === result
+                  ? "bg-white font-bold text-stone-900 shadow-sm"
+                  : "text-stone-600"
+              }`}
+            >
+              {result ? "仕上がり" : "写真"}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div
+        ref={sliderRef}
+        onScroll={(ev) => {
+          const { scrollLeft, scrollWidth, clientWidth } = ev.currentTarget;
+          setShowingResult(scrollLeft > (scrollWidth - clientWidth) / 2);
+        }}
         className={
-          cropping
-            ? `grid items-start sm:grid-cols-2 sm:gap-6 ${sideBySide ? "grid-cols-2 gap-3" : "gap-6"}`
-            : ""
+          sliding
+            ? // 写真の端にある丸が切れないよう、内側に余白を取る
+              "-mx-3 flex snap-x snap-mandatory scroll-px-3 items-start gap-4 overflow-x-auto px-3 py-3 *:first:w-[90%] *:first:snap-start *:last:w-fit *:last:snap-end *:shrink-0 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:p-0 sm:*:first:w-auto sm:*:last:w-auto"
+            : cropping
+              ? "grid grid-cols-2 items-start gap-3 sm:gap-6"
+              : ""
         }
       >
         {cropping && (
           <div className="min-w-0 space-y-2">
-            <p className="text-sm text-stone-600">写真</p>
+            <p className={`text-sm text-stone-600 ${sliding ? "hidden sm:block" : ""}`}>写真</p>
             <div className="relative mx-auto w-fit select-none">
               <canvas
                 ref={photoRef}
@@ -263,7 +300,7 @@ export function ScanEditor({
         )}
 
         <div className="relative min-w-0 space-y-2">
-          <p className="text-sm text-stone-600">仕上がり</p>
+          <p className={`text-sm text-stone-600 ${sliding ? "hidden sm:block" : ""}`}>仕上がり</p>
           {/* 横に並べた写真は小さいので、角の拡大は写真を隠さないよう仕上がりの上に出す */}
           {dragging !== null && sideBySide && (
             <Loupe
@@ -281,9 +318,11 @@ export function ScanEditor({
             ref={previewRef}
             role="img"
             aria-label="仕上がりのプレビュー"
-            className={`mx-auto block max-h-[45vh] max-w-full rounded-md border border-stone-200 shadow-sm ${
-              previewError ? "hidden" : ""
-            }`}
+            className={`mx-auto block rounded-md border border-stone-200 shadow-sm ${
+              sliding
+                ? "max-h-60 max-w-[72vw] sm:max-h-[45vh] sm:max-w-full"
+                : "max-h-[45vh] max-w-full"
+            } ${previewError ? "hidden" : ""}`}
           />
           <div className="flex flex-wrap justify-center gap-2">
             <button
