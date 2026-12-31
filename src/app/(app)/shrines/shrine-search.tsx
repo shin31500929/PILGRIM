@@ -102,7 +102,7 @@ export async function ShrineSearch({
       data = res.data;
     }
     rows = toRows(data);
-    heading = `記録した寺社（${rows.length} 件）`;
+    heading = `ご縁のあった寺社（${rows.length} 件）`;
   }
 
   return (
@@ -149,11 +149,11 @@ export async function ShrineSearch({
               <p>見つかりませんでした。名前や地名の一部だけで探すと見つかることがあります。</p>
             ) : (
               <p>
-                まだ記録した寺社がありません。
+                参拝・御朱印・メモを記録した寺社がここに並びます。
                 <Link href="/map" className="text-vermilion underline">
                   地図
                 </Link>
-                や上の検索から寺社を開いて、参拝・御朱印・メモを記録できます。
+                や上の検索から寺社を開いて記録できます。
               </p>
             )}
           </EmptyState>

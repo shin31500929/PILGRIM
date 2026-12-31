@@ -12,3 +12,6 @@ export const THUMBNAIL_MAX_EDGE = 640;
  */
 export const UPLOAD_TARGET_BYTES = 1024 * 1024;
 export const THUMBNAIL_TARGET_BYTES = 128 * 1024;
+/** プロフィール画像の一辺（px） */
+export const AVATAR_EDGE = 512;
+export const AVATAR_TARGET_BYTES = 128 * 1024;
