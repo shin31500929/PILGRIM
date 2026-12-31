@@ -23,8 +23,11 @@ export default async function ScanGoshuinPage({ params }: PageProps<"/goshuin/[i
 
   return (
     <>
-      <PageHeader title={`${goshuin.shrine.name} の御朱印の切り抜き・向きを直す`} />
-      <div className="rounded-lg bg-white p-6 shadow-sm">
+      <PageHeader
+        title={`${goshuin.shrine.name} の御朱印の切り抜き・向きを直す`}
+        backHref={`/goshuin/${goshuin.id}`}
+      />
+      <div className="rounded-xl bg-white p-6 shadow-sm">
         <RescanForm
           action={updateGoshuinImage.bind(null, goshuin.id, goshuin.image_path)}
           imageUrl={urls.get(photoPath) ?? null}

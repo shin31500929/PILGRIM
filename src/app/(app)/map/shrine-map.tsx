@@ -3,6 +3,8 @@
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
+import { LineIcon, TEMPLE_PATH, TORII_PATH } from "@/components/icons";
+import { ShrineRow } from "@/components/shrine-row";
 import type { MapShrines, ShrineKind } from "@/lib/database.types";
 import { PREFECTURES } from "@/lib/format";
 import { PREFECTURE_BOUNDS } from "@/lib/prefecture-bounds";
@@ -32,7 +34,7 @@ const DEFAULT_FILTERS: Filters = {
 };
 
 const KIND_COLORS: Record<ShrineKind, string> = {
-  shrine: "#c2412d",
+  shrine: "#c0392b",
   temple: "#5b4a8a",
   other: "#57534e",
 };
@@ -79,26 +81,21 @@ function loadSavedFilters(): Filters {
   return DEFAULT_FILTERS;
 }
 
-function popupContent(s: MapShrine) {
-  // 寺社名は外部データなので textContent で入れる
-  const root = document.createElement("div");
-  root.className = "space-y-1";
-  const kind = document.createElement("p");
-  kind.className = "text-xs text-stone-500";
-  kind.textContent =
-    KIND_LABELS[s.kind] +
-    (s.visited ? "・参拝済み" : "") +
-    (s.has_goshuin ? "・御朱印あり" : "") +
-    (s.location_precision === "town" || s.location_precision === "city" ? "・位置はおおよそ" : "");
-  const name = document.createElement("p");
-  name.className = "text-base font-bold text-stone-900";
-  name.textContent = s.name;
-  const link = document.createElement("a");
-  link.href = `/shrines/${s.id}`;
-  link.className = "text-sm text-vermilion underline";
-  link.textContent = "詳しく見る・記録する";
-  root.append(kind, name, link);
-  return root;
+/** 参拝済み・御朱印ありの寺社のピン */
+function pinHtml(kind: ShrineKind) {
+  const symbol = kind === "temple" ? TEMPLE_PATH : TORII_PATH;
+  return `<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="true"><path d="M16 39S30 25.5 30 15a14 14 0 1 0-28 0c0 10.5 14 24 14 24Z" fill="${KIND_COLORS[kind]}" stroke="#fff" stroke-width="2"/><path d="${symbol}" fill="#fff" fill-rule="evenodd" transform="translate(8 6.5) scale(.667)"/></svg>`;
+}
+
+function selectedDetail(s: MapShrine) {
+  return [
+    KIND_LABELS[s.kind],
+    s.visited ? "参拝済み" : "未参拝",
+    s.has_goshuin && "御朱印あり",
+    (s.location_precision === "town" || s.location_precision === "city") && "位置はおおよそ",
+  ]
+    .filter(Boolean)
+    .join("・");
 }
 
 type MapContext = {
@@ -109,10 +106,19 @@ type MapContext = {
   /** 古い読み込み結果で上書きしないための通し番号 */
   requestId: { current: number };
   setStatus: (status: string) => void;
+  onSelect: (shrine: MapShrine) => void;
 };
 
 /** 表示範囲の寺社を読み込んでピンを描く */
-async function loadShrines({ map, L, layer, filters, requestId: counter, setStatus }: MapContext) {
+async function loadShrines({
+  map,
+  L,
+  layer,
+  filters,
+  requestId: counter,
+  setStatus,
+  onSelect,
+}: MapContext) {
   if (!map || !L || !layer) return;
 
   const { kinds, visit, prefecture } = filters;
@@ -160,16 +166,27 @@ async function loadShrines({ map, L, layer, filters, requestId: counter, setStat
   layer.clearLayers();
   for (const s of shrines) {
     const mine = s.visited || s.has_goshuin;
-    const color = KIND_COLORS[s.kind];
-    L.circleMarker([s.latitude, s.longitude], {
-      radius: mine ? 8 : 6,
-      color: mine ? "#a16207" : color,
-      weight: mine ? 3 : 2,
-      fillColor: color,
-      fillOpacity: mine ? 0.95 : 0.35,
-    })
-      .bindTooltip(s.name, { direction: "top", offset: [0, -6] })
-      .bindPopup(() => popupContent(s))
+    const position: [number, number] = [s.latitude, s.longitude];
+    const marker = mine
+      ? L.marker(position, {
+          icon: L.divIcon({
+            className: "shrine-pin",
+            html: pinHtml(s.kind),
+            iconSize: [32, 40],
+            iconAnchor: [16, 39],
+          }),
+          alt: s.name,
+        })
+      : L.circleMarker(position, {
+          radius: 6,
+          color: KIND_COLORS[s.kind],
+          weight: 2,
+          fillColor: KIND_COLORS[s.kind],
+          fillOpacity: 0.35,
+        });
+    marker
+      .bindTooltip(s.name, { direction: "top", offset: [0, mine ? -38 : -6] })
+      .on("click", () => onSelect(s))
       .addTo(layer);
   }
 
@@ -187,12 +204,21 @@ async function loadShrines({ map, L, layer, filters, requestId: counter, setStat
       `この範囲の${prefecture && `${prefecture}の`}${label}寺社 ${total.toLocaleString()} 件のうち ${shrines.length.toLocaleString()} 件を表示しています。拡大するとすべて表示されます。`,
     );
   } else {
-    setStatus(`この範囲の${prefecture && `${prefecture}の`}${label}寺社 ${total.toLocaleString()} 件`);
+    setStatus(
+      `この範囲の${prefecture && `${prefecture}の`}${label}寺社 ${total.toLocaleString()} 件`,
+    );
   }
 }
 
 /** focus を渡すとその地点を拡大して表示する（寺社ページの「地図で見る」から） */
-export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | null }) {
+export function ShrineMap({
+  focus,
+  preset,
+}: {
+  focus: { lat: number; lng: number } | null;
+  /** 指定があれば、前回のしぼり込みの代わりに使う */
+  preset: Pick<Filters, "kinds" | "prefecture"> | null;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
   const layerRef = useRef<Leaflet.LayerGroup | null>(null);
@@ -204,6 +230,7 @@ export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | nul
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [status, setStatus] = useState("読み込み中…");
   const [locating, setLocating] = useState(false);
+  const [selected, setSelected] = useState<MapShrine | null>(null);
   const filtersRef = useRef(filters);
 
   function reload() {
@@ -214,6 +241,7 @@ export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | nul
       filters: filtersRef.current,
       requestId: requestRef,
       setStatus,
+      onSelect: setSelected,
     });
   }
 
@@ -226,6 +254,7 @@ export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | nul
   function changeFilters(change: Partial<Filters>) {
     const next = { ...filters, ...change };
     setFilters(next);
+    setSelected(null);
     filtersRef.current = next;
     sessionStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(next));
     if (change.prefecture) {
@@ -258,6 +287,7 @@ export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | nul
       layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
 
+      map.on("click", () => setSelected(null));
       map.on("moveend", () => {
         const c = map!.getCenter();
         localStorage.setItem(
@@ -268,7 +298,12 @@ export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | nul
       });
       // 寺社ページから場所を見に来たときは、その寺社が隠れないようにフィルターを使わない
       if (!focus) {
-        const saved = loadSavedFilters();
+        const saved = preset ? { ...DEFAULT_FILTERS, ...preset } : loadSavedFilters();
+        if (preset) {
+          sessionStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(saved));
+          if (preset.prefecture)
+            map.fitBounds(PREFECTURE_BOUNDS[preset.prefecture], { animate: false });
+        }
         filtersRef.current = saved;
         setFilters(saved);
       }
@@ -352,25 +387,46 @@ export function ShrineMap({ focus }: { focus: { lat: number; lng: number } | nul
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          onClick={showCurrentLocation}
-          disabled={locating}
-          className="rounded-md border border-stone-300 bg-white px-3 py-1 text-stone-700 hover:border-vermilion hover:text-vermilion disabled:opacity-60"
-        >
-          {locating ? "取得中…" : "現在地へ"}
-        </button>
       </div>
-      <div
-        ref={containerRef}
-        // isolate: 地図の部品（z-index 400〜1000）が下部のタブ列に重ならないようにする
-        className="isolate h-[70vh] min-h-[360px] w-full overflow-hidden rounded-lg border border-stone-200 bg-stone-100"
-      />
+      {/* isolate: 地図の部品（z-index 400〜1000）が下部のタブ列に重ならないようにする */}
+      <div className="relative isolate -mx-4 sm:mx-0">
+        <div
+          ref={containerRef}
+          className="h-[62vh] min-h-[360px] w-full overflow-hidden bg-stone-100 sm:rounded-xl"
+        />
+        <div className="pointer-events-none absolute inset-x-3 bottom-10 z-[1000] flex flex-col items-end gap-3">
+          <button
+            type="button"
+            onClick={showCurrentLocation}
+            disabled={locating}
+            aria-label={locating ? "現在地を取得中" : "現在地へ"}
+            title="現在地へ"
+            className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-white text-stone-900 shadow-lg hover:text-vermilion disabled:opacity-60"
+          >
+            <LineIcon className={`size-6 ${locating ? "animate-pulse" : ""}`}>
+              <circle cx="12" cy="12" r="6.5" />
+              <circle cx="12" cy="12" r="1.5" />
+              <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+            </LineIcon>
+          </button>
+          <div aria-live="polite" className="w-full sm:max-w-sm">
+            {selected && (
+              <div className="pointer-events-auto overflow-hidden rounded-xl bg-white shadow-lg">
+                <ShrineRow
+                  href={`/shrines/${selected.id}`}
+                  shrine={{ ...selected, prefecture: null }}
+                  detail={selectedDetail(selected)}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
       <p className="text-sm text-stone-600" aria-live="polite">
         {status}
       </p>
       <p className="text-xs text-stone-500">
-        大きい丸は参拝済み・御朱印ありの寺社です。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
+        しるしの付いたピンは参拝済み・御朱印ありの寺社です。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
       </p>
     </div>
   );

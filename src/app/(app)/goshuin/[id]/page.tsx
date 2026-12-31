@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { DeleteButton } from "@/components/delete-button";
-import { ButtonLink } from "@/components/ui";
-import { SHRINE_KIND_LABELS, formatDate } from "@/lib/format";
+import { CalendarIcon, NoteIcon, ToriiIcon } from "@/components/icons";
+import { ShrineRow } from "@/components/shrine-row";
+import { BackLink, ButtonLink } from "@/components/ui";
+import { formatDateWithDay } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
 import { requireUser } from "@/lib/supabase/server";
 import { deleteGoshuin } from "../actions";
@@ -42,41 +45,41 @@ export default async function GoshuinPage({ params }: PageProps<"/goshuin/[id]">
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/goshuin" className="text-sm text-stone-500 hover:text-vermilion">
-          ← 御朱印一覧
-        </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <span className="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">
-              {SHRINE_KIND_LABELS[shrine.kind]}
-              {shrine.prefecture && `・${shrine.prefecture}`}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1">
+          <BackLink href="/goshuin" label="御朱印の一覧へ戻る" />
+          <h1 className="min-w-0 font-serif text-xl font-semibold text-stone-900">
+            {shrine.name}
+            <span className="ml-1 text-base font-medium text-stone-500">の御朱印</span>
+          </h1>
+        </div>
+        <details className="relative shrink-0">
+          <summary
+            aria-label="編集・削除"
+            className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full hover:bg-stone-100 [&::-webkit-details-marker]:hidden"
+          >
+            <span aria-hidden className="font-bold tracking-widest">
+              …
             </span>
-            <h1 className="mt-1 text-2xl font-bold text-stone-900">
-              <Link href={`/shrines/${shrine.id}`} className="hover:text-vermilion">
-                {shrine.name}
-              </Link>
-              <span className="ml-2 text-base font-normal text-stone-500">の御朱印</span>
-            </h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
+          </summary>
+          <div className="absolute right-0 z-10 mt-1 grid w-56 gap-2 rounded-xl border border-stone-200 bg-white p-3 shadow-lg [&_button]:w-full">
             {goshuin.imageUrl && (
               <ButtonLink href={`/goshuin/${goshuin.id}/scan`} variant="secondary">
                 切り抜き・向きを直す
               </ButtonLink>
             )}
             <ButtonLink href={`/goshuin/${goshuin.id}/edit`} variant="secondary">
-              編集
+              日付・メモを編集
             </ButtonLink>
             <DeleteButton
               action={deleteGoshuin.bind(null, goshuin.id)}
               confirmMessage="この御朱印と写真を削除します。よろしいですか？"
             />
           </div>
-        </div>
+        </details>
       </div>
 
-      <div className="flex flex-col items-center gap-3 rounded-lg bg-white p-4 shadow-sm">
+      <div className="flex flex-col items-center gap-3 rounded-xl bg-white p-4 shadow-sm">
         {goshuin.imageUrl ? (
           <a href={goshuin.imageUrl} target="_blank" rel="noopener noreferrer">
             {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage の一時URL */}
@@ -103,30 +106,52 @@ export default async function GoshuinPage({ params }: PageProps<"/goshuin/[id]">
         )}
       </div>
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg bg-white p-6 text-sm shadow-sm sm:grid-cols-[8rem_1fr]">
-        <dt className="text-stone-500">いただいた日</dt>
-        <dd>
-          {goshuin.received_on ? (
-            formatDate(goshuin.received_on)
-          ) : (
-            <span className="text-stone-400">未登録</span>
+      <div className="divide-y divide-stone-200 overflow-hidden rounded-xl bg-white shadow-sm">
+        <ShrineRow href={`/shrines/${shrine.id}`} shrine={shrine} />
+        <dl className="divide-y divide-stone-200 text-sm">
+          <Detail icon={<CalendarIcon className="size-5" />} label="いただいた日">
+            {goshuin.received_on ? (
+              formatDateWithDay(goshuin.received_on)
+            ) : (
+              <span className="text-stone-500">未登録</span>
+            )}
+          </Detail>
+          <Detail icon={<ToriiIcon className="size-5" />} label="参拝記録">
+            {visit ? (
+              <Link href={`/shrines/${shrine.id}?tab=visits`} className="text-vermilion underline">
+                {formatDateWithDay(visit.visited_on)}
+              </Link>
+            ) : (
+              <span className="text-stone-500">紐付けなし</span>
+            )}
+          </Detail>
+          {goshuin.notes && (
+            <Detail icon={<NoteIcon className="size-5" />} label="メモ">
+              <span className="whitespace-pre-wrap">{goshuin.notes}</span>
+            </Detail>
           )}
-        </dd>
-        <dt className="text-stone-500">参拝記録</dt>
-        <dd>
-          {visit ? (
-            `${formatDate(visit.visited_on)} の参拝`
-          ) : (
-            <span className="text-stone-400">紐付けなし</span>
-          )}
-        </dd>
-        {goshuin.notes && (
-          <>
-            <dt className="text-stone-500">メモ</dt>
-            <dd className="whitespace-pre-wrap">{goshuin.notes}</dd>
-          </>
-        )}
-      </dl>
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+function Detail({
+  icon,
+  label,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex gap-3 px-4 py-3.5">
+      <dt className="flex w-32 shrink-0 items-center gap-2 self-start text-stone-600">
+        {icon}
+        {label}
+      </dt>
+      <dd className="min-w-0 flex-1">{children}</dd>
     </div>
   );
 }

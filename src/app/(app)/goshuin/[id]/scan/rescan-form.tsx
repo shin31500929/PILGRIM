@@ -88,7 +88,7 @@ export function RescanForm({
       <p className="text-xs text-stone-500">
         元の写真は残ります。「写真のまま」を選び、向きを変えずに保存すると、いつでも元に戻せます。
       </p>
-      <div className="flex justify-end gap-2">
+      <div className="grid auto-cols-fr grid-flow-col gap-3 pt-2">
         <Link href={cancelHref} className={buttonClass("secondary")}>
           キャンセル
         </Link>

@@ -1,10 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-vermilion: #c2412d;
-  --color-vermilion-dark: #9f3221;
-  --color-washi: #f7f3ea;
+  /* 朱色・墨色・生成り・鈍色を基調にする */
+  --color-vermilion: #c0392b;
+  --color-vermilion-dark: #9c2b1f;
+  --color-washi: #f8f5ef;
+  --color-ink: #1e1e1e;
+  --color-stone-50: #faf8f4;
+  --color-stone-100: #f1ece4;
+  --color-stone-200: #e8e2d8;
+  --color-stone-300: #d9d4cc;
+  --color-stone-500: #6f6860;
+  --color-stone-900: #1e1e1e;
+  --shadow-sm: 0 1px 2px rgb(60 45 30 / 0.05), 0 4px 14px rgb(60 45 30 / 0.06);
   --font-sans: var(--font-noto-sans-jp), "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-serif: var(--font-noto-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif;
 }
 
 /* キーボードで移動した先が、下部のタブ列に隠れないようにする */
@@ -15,4 +25,11 @@ html {
 body {
   background: var(--color-washi);
   color: var(--color-stone-900);
+}
+
+/* 地図のピン（Leaflet が付ける枠を消す） */
+.shrine-pin {
+  background: none;
+  border: 0;
+  filter: drop-shadow(0 2px 2px rgb(30 30 30 / 0.3));
 }

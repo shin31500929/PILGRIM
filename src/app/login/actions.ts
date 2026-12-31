@@ -27,7 +27,7 @@ async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "メールアドレスかパスワードが違います。", values: { email } };
 
-  redirect("/map");
+  redirect("/");
 }
 
 async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -48,7 +48,7 @@ async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> 
   });
   if (error) return { error: `登録できませんでした：${error.message}`, values: { email } };
 
-  if (data.session) redirect("/map");
+  if (data.session) redirect("/");
   return { message: "確認メールを送りました。メール内のリンクを開くと登録が完了します。" };
 }
 

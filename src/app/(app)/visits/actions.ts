@@ -38,7 +38,7 @@ export async function createVisit(
   revalidatePath(`/shrines/${shrineId}`);
   revalidatePath("/shrines");
   revalidatePath("/visits");
-  return {};
+  redirect(`/shrines/${shrineId}?tab=visits`);
 }
 
 export async function updateVisit(
@@ -66,7 +66,7 @@ export async function updateVisit(
   revalidatePath(`/shrines/${data.shrine_id}`);
   revalidatePath("/shrines");
   revalidatePath("/visits");
-  redirect(`/shrines/${data.shrine_id}`);
+  redirect(`/shrines/${data.shrine_id}?tab=visits`);
 }
 
 export async function deleteVisit(id: string) {
@@ -82,7 +82,7 @@ export async function deleteVisit(id: string) {
   revalidatePath("/visits");
   if (data) {
     revalidatePath(`/shrines/${data.shrine_id}`);
-    redirect(`/shrines/${data.shrine_id}`);
+    redirect(`/shrines/${data.shrine_id}?tab=visits`);
   }
   redirect("/visits");
 }

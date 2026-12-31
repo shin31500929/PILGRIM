@@ -10,7 +10,7 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(authenticate, initial);
 
   return (
-    <form action={formAction} className="space-y-4 rounded-lg bg-white p-6 shadow-sm">
+    <form action={formAction} className="space-y-4 rounded-xl bg-white p-6 shadow-sm">
       <FormError message={state.error} />
       {state.message && (
         <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

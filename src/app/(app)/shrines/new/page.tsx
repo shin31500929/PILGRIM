@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "寺社を登録" };
 export default function NewShrinePage() {
   return (
     <>
-      <PageHeader title="寺社を登録" />
+      <PageHeader title="寺社を登録" backHref="/shrines" />
       <ShrineForm action={createShrine} cancelHref="/shrines" submitLabel="登録する" />
     </>
   );

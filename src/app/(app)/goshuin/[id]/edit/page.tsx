@@ -12,7 +12,9 @@ export default async function EditGoshuinPage({ params }: PageProps<"/goshuin/[i
   const { supabase } = await requireUser();
   const { data: goshuin } = await supabase
     .from("goshuin")
-    .select("id, visit_id, received_on, notes, shrine:shrines!inner(id, name, visits(id, visited_on))")
+    .select(
+      "id, visit_id, received_on, notes, shrine:shrines!inner(id, name, visits(id, visited_on))",
+    )
     .eq("id", id)
     .order("visited_on", { referencedTable: "shrines.visits", ascending: false })
     .maybeSingle();
@@ -20,8 +22,11 @@ export default async function EditGoshuinPage({ params }: PageProps<"/goshuin/[i
 
   return (
     <>
-      <PageHeader title={`${goshuin.shrine.name} の御朱印を編集`} />
-      <div className="rounded-lg bg-white p-6 shadow-sm">
+      <PageHeader
+        title={`${goshuin.shrine.name} の御朱印を編集`}
+        backHref={`/goshuin/${goshuin.id}`}
+      />
+      <div className="rounded-xl bg-white p-6 shadow-sm">
         <GoshuinForm
           action={updateGoshuin.bind(null, goshuin.id)}
           visits={goshuin.shrine.visits}

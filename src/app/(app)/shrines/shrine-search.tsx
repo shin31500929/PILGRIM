@@ -1,7 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { ShrineRow } from "@/components/shrine-row";
 import { EmptyState, buttonClass, inputClass } from "@/components/ui";
 import type { ShrineKind } from "@/lib/database.types";
-import { PREFECTURES, SHRINE_KIND_LABELS, formatDate } from "@/lib/format";
+import { PREFECTURES, SHRINE_KIND_LABELS, formatDateDots } from "@/lib/format";
 import { searchTerms } from "@/lib/search";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -39,6 +41,7 @@ export async function ShrineSearch({
   prefecture,
   linkTo,
   action,
+  children,
 }: {
   q: string;
   prefecture: string;
@@ -46,6 +49,8 @@ export async function ShrineSearch({
   linkTo: (id: string) => string;
   /** 検索フォームの送信先（このページ自身） */
   action: string;
+  /** 検索していないときだけ、検索欄の下に表示する */
+  children?: ReactNode;
 }) {
   const { supabase, user } = await requireUser();
   const query = q.trim();
@@ -102,7 +107,10 @@ export async function ShrineSearch({
 
   return (
     <div className="space-y-6">
-      <form action={action} className="flex flex-wrap gap-2 rounded-lg bg-white p-4 shadow-sm">
+      <form
+        action={action}
+        className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_auto_auto]"
+      >
         <label htmlFor="shrine-q" className="sr-only">
           寺社名・地名
         </label>
@@ -113,12 +121,12 @@ export async function ShrineSearch({
           maxLength={100}
           defaultValue={q}
           placeholder="寺社名・ふりがな・地名（例：伏見 稲荷）"
-          className={`${inputClass} min-w-48 flex-1`}
+          className={`${inputClass} col-span-2 sm:col-span-1`}
         />
         <label htmlFor="shrine-pref" className="sr-only">
           都道府県
         </label>
-        <select id="shrine-pref" name="pref" defaultValue={pref} className={`${inputClass} w-auto`}>
+        <select id="shrine-pref" name="pref" defaultValue={pref} className={inputClass}>
           <option value="">全国</option>
           {PREFECTURES.map((p) => (
             <option key={p} value={p}>
@@ -131,8 +139,10 @@ export async function ShrineSearch({
         </button>
       </form>
 
+      {terms.length === 0 && children}
+
       <section className="space-y-3">
-        <h2 className="font-bold text-stone-900">{heading}</h2>
+        <h2 className="font-serif text-lg font-semibold text-stone-900">{heading}</h2>
         {rows.length === 0 ? (
           <EmptyState>
             {terms.length > 0 ? (
@@ -148,37 +158,30 @@ export async function ShrineSearch({
             )}
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-stone-200 overflow-hidden rounded-lg bg-white shadow-sm">
+          <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl bg-white shadow-sm">
             {rows.map((s) => (
               <li key={s.id}>
-                <Link
+                <ShrineRow
                   href={linkTo(s.id)}
-                  className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-stone-50"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="shrink-0 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">
-                        {SHRINE_KIND_LABELS[s.kind]}
-                      </span>
-                      <span className="truncate font-medium text-stone-900">{s.name}</span>
-                    </div>
-                    {(s.prefecture || s.address) && (
-                      <p className="mt-0.5 truncate text-sm text-stone-500">
-                        {[s.prefecture, s.address].filter(Boolean).join(" ")}
-                      </p>
-                    )}
-                  </div>
-                  <div className="shrink-0 text-right text-sm">
-                    {s.visitCount > 0 ? (
+                  shrine={s}
+                  detail={[SHRINE_KIND_LABELS[s.kind], `${s.prefecture ?? ""}${s.address ?? ""}`]
+                    .filter(Boolean)
+                    .join("・")}
+                  aside={
+                    s.visitCount > 0 ? (
                       <>
-                        <p className="font-medium text-vermilion">参拝 {s.visitCount} 回</p>
-                        <p className="text-stone-500">最終 {formatDate(s.lastVisitedOn!)}</p>
+                        <span className="block font-medium text-vermilion">
+                          参拝 {s.visitCount} 回
+                        </span>
+                        <span className="block text-stone-500">
+                          {formatDateDots(s.lastVisitedOn!)}
+                        </span>
                       </>
                     ) : (
-                      <p className="text-stone-400">未参拝</p>
-                    )}
-                  </div>
-                </Link>
+                      <span className="text-stone-500">未参拝</span>
+                    )
+                  }
+                />
               </li>
             ))}
           </ul>

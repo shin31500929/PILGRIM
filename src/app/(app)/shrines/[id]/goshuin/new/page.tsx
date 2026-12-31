@@ -29,15 +29,18 @@ export default async function NewGoshuinPage({
 
   return (
     <>
-      <PageHeader title={`${shrine.name} の御朱印を追加`} />
-      <div className="rounded-lg bg-white p-6 shadow-sm">
+      <PageHeader
+        title={`${shrine.name} の御朱印を追加`}
+        backHref={`/shrines/${shrine.id}?tab=goshuin`}
+      />
+      <div className="rounded-xl bg-white p-6 shadow-sm">
         <GoshuinForm
           action={createGoshuin.bind(null, shrine.id)}
           visits={shrine.visits}
           withImage
           defaultVisitId={defaultVisitId}
           submitLabel="保存する"
-          cancelHref={`/shrines/${shrine.id}`}
+          cancelHref={`/shrines/${shrine.id}?tab=goshuin`}
         />
       </div>
     </>

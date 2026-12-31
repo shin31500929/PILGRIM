@@ -3,49 +3,61 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { LineIcon } from "./icons";
 
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
   {
-    href: "/map",
-    label: "地図",
+    href: "/",
+    label: "ホーム",
+    icon: <path d="m3.5 11 8.5-7 8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5" />,
+  },
+  {
+    href: "/shrines",
+    label: "探す",
     icon: (
       <>
-        <path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z" />
-        <circle cx="12" cy="9.5" r="2.5" />
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m15.5 15.5 5 5" />
       </>
     ),
   },
   {
-    href: "/shrines",
-    label: "寺社",
-    icon: <path d="M3 5c6 1.5 12 1.5 18 0M5 10h14M7.5 6v15M16.5 6v15M12 6v4" />,
-  },
-  {
-    href: "/visits",
-    label: "参拝記録",
+    href: "/visits/new",
+    label: "記録",
     icon: (
       <>
         <rect x="4" y="5" width="16" height="16" rx="2" />
-        <path d="M4 10h16M8 3v4M16 3v4M9 15.5l2 2 4-4" />
+        <path d="M8 3v4M16 3v4M9 13.5l2.2 2.2 4.3-4.4" />
       </>
     ),
   },
   {
     href: "/goshuin",
-    label: "御朱印",
+    label: "コレクション",
+    icon: (
+      <path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2Zm0 0v14" />
+    ),
+  },
+  {
+    href: "/me",
+    label: "マイ",
     icon: (
       <>
-        <rect x="5" y="3" width="14" height="18" rx="1.5" />
-        <rect x="9" y="9" width="6" height="6" rx="0.5" />
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6" />
       </>
     ),
   },
 ];
 
-/** 今の画面が属するタブ。寺社ごとの御朱印の追加は「御朱印」に含める */
+/** 今の画面が属するタブ */
 function currentTab(pathname: string) {
-  if (/^\/shrines\/[^/]+\/goshuin(\/|$)/.test(pathname)) return "/goshuin";
-  return TABS.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`))?.href;
+  if (pathname === "/") return "/";
+  if (/^\/visits\/new$|^\/shrines\/[^/]+\/visits\/new$/.test(pathname)) return "/visits/new";
+  if (/^\/(visits|goshuin)(\/|$)|^\/shrines\/[^/]+\/goshuin(\/|$)/.test(pathname))
+    return "/goshuin";
+  if (/^\/(shrines|map)(\/|$)/.test(pathname)) return "/shrines";
+  if (/^\/(me|prefectures)(\/|$)/.test(pathname)) return "/me";
 }
 
 /** 画面下部に固定したタブ列 */
@@ -66,22 +78,13 @@ export function TabBar() {
                 href={href}
                 // 詳細や編集の画面では、タブの中にいるがそのページ自身ではない
                 aria-current={active ? "true" : undefined}
-                className={`flex h-16 flex-col items-center justify-center gap-1 border-t-[3px] text-xs focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-vermilion ${
+                className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-vermilion ${
                   active
-                    ? "border-vermilion bg-vermilion/10 font-bold text-vermilion-dark"
-                    : "border-transparent text-stone-600 hover:bg-stone-50 hover:text-stone-900"
+                    ? "font-bold text-vermilion"
+                    : "text-stone-600 hover:bg-stone-50 hover:text-stone-900"
                 }`}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden
-                  className="size-6 fill-none stroke-current"
-                  strokeWidth={active ? 2.2 : 1.6}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {icon}
-                </svg>
+                <LineIcon strokeWidth={active ? 2.2 : 1.6}>{icon}</LineIcon>
                 {label}
               </Link>
             </li>
