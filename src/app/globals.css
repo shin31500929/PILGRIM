@@ -7,6 +7,11 @@
   --font-sans: var(--font-noto-sans-jp), "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 
+/* キーボードで移動した先が、下部のタブ列に隠れないようにする */
+html {
+  scroll-padding-bottom: 6rem;
+}
+
 body {
   background: var(--color-washi);
   color: var(--color-stone-900);
