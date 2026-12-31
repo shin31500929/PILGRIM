@@ -83,7 +83,20 @@ npx supabase db push --remote
 npx supabase start   # 表示された API_URL と PUBLISHABLE_KEY を .env.local に設定
 ```
 
-メール確認を有効にしている場合は、Supabase の Authentication > URL Configuration で Site URL（例：`http://localhost:3000`）を設定してください。確認メールのリンクは `/auth/confirm` に戻ってきます。
+### Google ログインの設定
+
+新規登録とログインは Google アカウントで行います。クラウドの Supabase を使う場合は、最初に一度だけ設定します。
+
+1. [Google Auth Platform](https://console.cloud.google.com/auth/overview) でプロジェクトを作り、Branding（アプリ名と連絡先）と Audience（External）を設定します。公開状態が Testing の間は、Test users に追加した Google アカウントだけがログインできます。
+2. Clients で種類が「Web application」のクライアントを作り、Authorized redirect URIs に `https://<project-ref>.supabase.co/auth/v1/callback` を追加します。
+3. Supabase の Authentication > Sign In / Providers > Google を有効にして、2 の Client ID と Client Secret を入力します。Client Secret はリポジトリや `.env.local` には入れません。
+4. Supabase の Authentication > URL Configuration の Redirect URLs に、開く URL ごとの戻り先を追加します。登録がない URL からログインすると、Site URL に戻されて失敗します。
+   - `http://localhost:3000/auth/callback`
+   - `http://<Mac の名前>.local:3000/auth/callback`（スマホのブラウザから Mac につなぐ場合）
+   - `com.shin31500929.pilgrim://auth/callback`（iPhone アプリ）
+5. Supabase の Authentication > Sign In / Providers > Email で「Confirm email」を有効にします。他人のメールアドレスで先に作られたアカウントに、あとから Google の本人が紐付いてしまうのを防ぐためです。
+
+以前メールアドレスで登録した人は、そのままログインできます。同じメールアドレスの Google アカウントで入ると、同じアカウントに紐付きます。
 
 ### 寺社データ（寺社マスタ）の取り込み
 
@@ -110,7 +123,7 @@ SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_SECRET_KEY=<secret key> 
 npm run dev
 ```
 
-http://localhost:3000 を開き、メールアドレスとパスワードで新規登録してから使います。
+http://localhost:3000 を開き、「Google で続行」から登録して使います。
 
 ### iPhone でアプリとして試す
 
@@ -133,7 +146,7 @@ PILGRIM_APP_URL=http://$(scutil --get LocalHostName).local:3000 npx cap sync ios
 npx cap open ios
 ```
 
-Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。接続先を変えるときは `PILGRIM_APP_URL` を変えて `npx cap sync ios` からやり直します。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
+Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。`ios/` や `capacitor.config.ts` を変えたときは、`npx cap sync ios` からやり直してアプリを入れ直します。接続先を変えるときも `PILGRIM_APP_URL` を変えて同じ手順を行います。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
 
 ## Project Structure
 
@@ -149,7 +162,7 @@ PILGRIM/
 │   │   │   └── goshuin/          # 御朱印の一覧（ギャラリー）・詳細・編集
 │   │   ├── api/shrines/in-bounds # 地図の表示範囲の寺社を返す API
 │   │   ├── login/                # ログイン・新規登録
-│   │   └── auth/confirm/         # 確認メールからの戻り先
+│   │   └── auth/                 # Google ログインの開始（google）と戻り先（callback）
 │   ├── components/               # 共通UI
 │   ├── lib/
 │   │   ├── supabase/             # Supabase クライアント（サーバー用・proxy 用）

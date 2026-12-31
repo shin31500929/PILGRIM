@@ -1,9 +1,10 @@
 import UIKit
 import Capacitor
 
-/// ブラウザの「戻る」ボタンがないので、画面の左端からのスワイプで前の画面に戻れるようにする
+/// アプリの画面。Google ログインの処理を登録し、ブラウザの「戻る」ボタンがないので、画面の左端からのスワイプで前の画面に戻れるようにする
 class PilgrimViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(GoogleSignInPlugin())
         webView?.allowsBackForwardNavigationGestures = true
     }
 }
