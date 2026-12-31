@@ -491,9 +491,12 @@ export function ShrineMap({
               aria-controls="map-help"
               aria-label="地図の説明"
               title="地図の説明"
-              className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-white text-xl font-bold text-stone-900 shadow-lg hover:text-vermilion"
+              className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-white text-stone-900 shadow-lg hover:text-vermilion"
             >
-              ?
+              <LineIcon className="size-6">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5.5M12 7.5v.01" />
+              </LineIcon>
             </button>
             <button
               type="button"
