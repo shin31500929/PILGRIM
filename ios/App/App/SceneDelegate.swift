@@ -29,9 +29,16 @@ class PilgrimViewController: CAPBridgeViewController {
         splashObservation = webView.observe(\.isLoading) { [weak self] webView, _ in
             guard !webView.isLoading else { return }
             self?.splashObservation = nil
-            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, earliestEnd.timeIntervalSinceNow)) {
-                UIView.animate(withDuration: 0.4, animations: { splash.alpha = 0 }) { _ in
-                    splash.removeFromSuperview()
+            // 読み込みが終わっても、まだ描画されていないことがあるので、文字の書体がそろって描画されるまで待つ
+            let waitForPaint = """
+            await document.fonts.ready;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            """
+            webView.callAsyncJavaScript(waitForPaint, in: nil, in: .defaultClient) { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + max(0.1, earliestEnd.timeIntervalSinceNow)) {
+                    UIView.animate(withDuration: 0.4, animations: { splash.alpha = 0 }) { _ in
+                        splash.removeFromSuperview()
+                    }
                 }
             }
         }
