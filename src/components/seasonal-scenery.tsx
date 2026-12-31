@@ -38,7 +38,7 @@ const TIMES: Record<
 /** 季節ごとの山の色（奥から順に） */
 const HILLS: Record<Season, [string, string, string]> = {
   spring: ["#b9a3ae", "#d793a6", "#6d8f5e"],
-  summer: ["#5f9384", "#3f7d5a", "#24573d"],
+  summer: ["#6a9f86", "#4c9455", "#2b6b3a"],
   autumn: ["#a8806a", "#c0622f", "#7d3a22"],
   winter: ["#8b9cad", "#b9c6d1", "#e4eaee"],
 };
@@ -59,6 +59,11 @@ function scatter(i: number, seed: number) {
 
 const LEAVES = {
   petal: { path: "M10 1C15 5 17 12 12 19L10 16.5 8 19C3 12 5 5 10 1Z", colors: ["#fbdfe6", "#f5bccb"] },
+  /** 青葉 */
+  green: {
+    path: "M10 0C16 4 17.5 11 10 18.5V20H9.5V18.5C2.5 11 4 4 10 0Z",
+    colors: ["#8fcf5a", "#5fae4a", "#b4dc6e"],
+  },
   maple: {
     path: "M10 0 12 5 15 3.5 14.5 8 20 7.5 17 11 18.5 13 11 14.5 10.5 20H9.5L9 14.5 1.5 13 3 11 0 7.5 5.5 8 5 3.5 8 5Z",
     colors: ["#e2622f", "#d8912f", "#c23a24"],
@@ -68,6 +73,7 @@ const LEAVES = {
 /** 落ちる速さ・横揺れの幅・回り方。落ちる動きと揺れる動きを重ねて、舞っているように見せる */
 const FALLS = {
   petal: { size: [8, 7], fall: [9, 6], sway: [16, 22], swayTime: [2.2, 1.6], drift: -70 },
+  green: { size: [10, 8], fall: [9, 6], sway: [22, 26], swayTime: [2.1, 1.5], drift: -80 },
   maple: { size: [10, 8], fall: [8, 6], sway: [24, 26], swayTime: [2, 1.4], drift: -50 },
   snow: { size: [2.5, 4.5], fall: [9, 8], sway: [6, 14], swayTime: [2.6, 2.4], drift: -24 },
 } as const;
@@ -124,7 +130,7 @@ function Falling({ kind, count }: { kind: keyof typeof FALLS; count: number }) {
 }
 
 function Stars() {
-  return Array.from({ length: 34 }, (_, i) => {
+  return Array.from({ length: 20 }, (_, i) => {
     const size = 1 + scatter(i, 11) * 1.6;
     return (
       <span
@@ -145,7 +151,7 @@ function Stars() {
 
 /** ほたる。1匹ずつ違う道すじで飛び回りながら、ふわっと光っては消える */
 function Fireflies() {
-  return Array.from({ length: 16 }, (_, i) => {
+  return Array.from({ length: 9 }, (_, i) => {
     const wander = 9 + scatter(i, 16) * 7;
     const glow = 2.4 + scatter(i, 14) * 2;
     const offset = (seed: number, range: number) => `${Math.round((scatter(i, seed) - 0.5) * range)}px`;
@@ -206,56 +212,132 @@ const PUFFS = [
   [140, 80, 24],
 ] as const;
 
-/** 空を横切る雲。遠いものほど小さく、薄く、ゆっくり流す（秒） */
-const PASSING_CLOUDS = [
-  { top: "7%", restLeft: "48%", width: 96, opacity: 0.4, duration: 75, delay: -52 },
-  { top: "20%", restLeft: "62%", width: 130, opacity: 0.5, duration: 52, delay: -33 },
-  { top: "2%", restLeft: "22%", width: 64, opacity: 0.3, duration: 95, delay: -20 },
-] as const;
+const CLOUD_COLORS: Record<TimeOfDay, string> = {
+  morning: "#f6dcd2",
+  day: "#ffffff",
+  evening: "#f0a583",
+  night: "#7787ad",
+};
 
-/** 夏の雲。入道雲はもくもくと膨らみ、小さな雲は空を流れる */
-function SummerClouds({ time }: { time: Exclude<TimeOfDay, "night"> }) {
-  const color = { morning: "#f6dcd2", day: "#ffffff", evening: "#e99a77" }[time];
-  return (
-    <>
-      {PASSING_CLOUDS.map(({ top, restLeft, width, opacity, duration, delay }) => (
-        <span
-          key={top}
-          className="scene-pass"
-          style={
-            {
-              top,
-              opacity,
-              animationDuration: `${duration}s`,
-              animationDelay: `${delay}s`,
-              "--rest-left": restLeft,
-            } as CSSProperties
-          }
-        >
-          <svg viewBox="0 0 100 30" width={width} fill={color}>
-            <path d="M8 30a8 8 0 0 1 2-15.5A13 13 0 0 1 34 10a15 15 0 0 1 28-1 12 12 0 0 1 20 6 7.5 7.5 0 0 1 10 15Z" />
-          </svg>
-        </span>
-      ))}
-      <svg
-        viewBox="0 0 200 100"
-        className="scene-drift absolute top-[30%] right-[-8%] h-[42%]"
-        fill={color}
-        opacity="0.88"
-      >
-        {PUFFS.map(([cx, cy, r], i) => (
-          <circle
-            key={i}
-            cx={cx}
-            cy={cy}
-            r={r}
-            className="scene-billow"
-            style={{ animationDuration: `${5 + (i % 4)}s`, animationDelay: `${-i * 1.7}s` }}
-          />
-        ))}
-        <rect x="14" y="74" width="172" height="26" rx="13" />
+type PassingCloud = {
+  top: string;
+  width: number;
+  height: number;
+  opacity: number;
+  /** 端から端まで流れる秒数。遠いものほどゆっくり */
+  duration: number;
+  /** 開いた瞬間の位置（0 が左端、1 が右端） */
+  start: number;
+};
+
+/** 季節ごとの、空を横切る雲。春は霞、夏は綿雲、秋はいわし雲、冬は低く広がる雪雲。余白を残すため、数は増やさない */
+const PASSING_CLOUDS: Record<Season, PassingCloud[]> = {
+  spring: [
+    { top: "50%", width: 420, height: 46, opacity: 0.55, duration: 130, start: 0.62 },
+    { top: "36%", width: 320, height: 32, opacity: 0.35, duration: 170, start: 0.2 },
+  ],
+  summer: [{ top: "9%", width: 84, height: 25, opacity: 0.35, duration: 100, start: 0.5 }],
+  autumn: [{ top: "6%", width: 230, height: 74, opacity: 0.42, duration: 150, start: 0.7 }],
+  winter: [
+    { top: "-6%", width: 460, height: 62, opacity: 0.5, duration: 120, start: 0.66 },
+    { top: "10%", width: 340, height: 40, opacity: 0.32, duration: 160, start: 0.25 },
+  ],
+};
+
+/** いわし雲のうろこ。上（手前）ほど大きく、端ほど小さくする */
+const SCALES = Array.from({ length: 4 }, (_, row) =>
+  Array.from({ length: 9 }, (_, col) => {
+    const edge = 1 - Math.abs(col - 4) / 5.5;
+    const size = (1 - row * 0.12) * edge * (0.7 + scatter(row * 9 + col, 31) * 0.5);
+    return {
+      cx: Math.round(16 + col * 32 + (row % 2) * 14 + scatter(row * 9 + col, 32) * 8),
+      cy: Math.round(14 + row * 23 - row * row + scatter(row * 9 + col, 33) * 5),
+      rx: Math.round(size * 140) / 10,
+      ry: Math.round(size * 58) / 10,
+    };
+  }),
+).flat();
+
+function CloudShape({ season, color }: { season: Season; color: string }) {
+  if (season === "summer") {
+    return (
+      <svg viewBox="0 0 100 30" className="size-full" fill={color}>
+        <path d="M8 30a8 8 0 0 1 2-15.5A13 13 0 0 1 34 10a15 15 0 0 1 28-1 12 12 0 0 1 20 6 7.5 7.5 0 0 1 10 15Z" />
       </svg>
-    </>
+    );
+  }
+  if (season === "autumn") {
+    return (
+      <svg viewBox="0 0 310 100" className="size-full" fill={color}>
+        {SCALES.map((scale, i) => (
+          <ellipse key={i} {...scale} />
+        ))}
+      </svg>
+    );
+  }
+  // 春の霞と冬の雪雲は、輪郭をぼかす。冬は重なりを増やして厚く見せる
+  const blobs =
+    season === "spring"
+      ? ["50% 50% at 50% 50%"]
+      : ["50% 42% at 50% 45%", "26% 50% at 32% 50%", "22% 46% at 66% 54%"];
+  return (
+    <span
+      className="block size-full"
+      style={{
+        background: blobs
+          .map((blob) => `radial-gradient(ellipse ${blob}, ${color}, ${color}99 45%, ${color}00)`)
+          .join(","),
+      }}
+    />
+  );
+}
+
+function Clouds({ season, time }: { season: Season; time: TimeOfDay }) {
+  const color = season === "winter" && time === "day" ? "#e3eaf0" : CLOUD_COLORS[time];
+  return PASSING_CLOUDS[season].map(({ top, width, height, opacity, duration, start }, i) => (
+    <span
+      key={i}
+      className="scene-pass"
+      style={
+        {
+          top,
+          // 夜は星と月が見えるように薄くする
+          opacity: time === "night" ? opacity * 0.55 : opacity,
+          animationDuration: `${duration}s`,
+          animationDelay: `${-start * duration}s`,
+          "--cloud-width": `${width}px`,
+          "--rest": start,
+        } as CSSProperties
+      }
+    >
+      <span className="block" style={{ width, height }}>
+        <CloudShape season={season} color={color} />
+      </span>
+    </span>
+  ));
+}
+
+/** 夏の入道雲。もくもくと膨らむ */
+function Thunderhead({ time }: { time: Exclude<TimeOfDay, "night"> }) {
+  return (
+    <svg
+      viewBox="0 0 200 100"
+      className="scene-drift absolute top-[30%] right-[-8%] h-[42%]"
+      fill={CLOUD_COLORS[time]}
+      opacity="0.8"
+    >
+      {PUFFS.map(([cx, cy, r], i) => (
+        <circle
+          key={i}
+          cx={cx}
+          cy={cy}
+          r={r}
+          className="scene-billow"
+          style={{ animationDuration: `${5 + (i % 4)}s`, animationDelay: `${-i * 1.7}s` }}
+        />
+      ))}
+      <rect x="14" y="74" width="172" height="26" rx="13" />
+    </svg>
   );
 }
 
@@ -290,7 +372,8 @@ export function SeasonalScenery({ initialScene }: { initialScene: Scene }) {
     >
       {time === "night" && <Stars />}
       <SunOrMoon time={time} />
-      {season === "summer" && time !== "night" && <SummerClouds time={time} />}
+      <Clouds season={season} time={time} />
+      {season === "summer" && time !== "night" && <Thunderhead time={time} />}
       <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-0 size-full">
         <path d="M0 150 70 112l50 24 84-66 74 58 46-22 76 40v74H0Z" fill={hills[0]} />
         {season === "winter" && (
@@ -307,10 +390,10 @@ export function SeasonalScenery({ initialScene }: { initialScene: Scene }) {
       <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-0 size-full">
         <path d="M0 200c60-14 130-16 200-8s140 6 200-6v34H0Z" fill={hills[2]} />
       </svg>
-      {season === "spring" && <Falling kind="petal" count={24} />}
-      {season === "summer" && time === "night" && <Fireflies />}
-      {season === "autumn" && <Falling kind="maple" count={16} />}
-      {season === "winter" && <Falling kind="snow" count={44} />}
+      {season === "spring" && <Falling kind="petal" count={12} />}
+      {season === "summer" && (time === "night" ? <Fireflies /> : <Falling kind="green" count={9} />)}
+      {season === "autumn" && <Falling kind="maple" count={8} />}
+      {season === "winter" && <Falling kind="snow" count={24} />}
       {/* どの色の空でも、左に重ねる白い文字が読めるようにする */}
       <div className="absolute inset-0 bg-linear-to-r from-black/50 via-black/42 via-50% to-transparent to-80%" />
     </div>
