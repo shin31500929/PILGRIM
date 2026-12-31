@@ -21,6 +21,8 @@ PILGRIMは、神社や寺院への参拝記録と御朱印を管理するため�
 ### 2. 参拝履歴の管理
 - 参拝した神社・寺院を記録
 - 参拝日を保存（後から変更可能にします）
+- 境内などの写真を1回の参拝につき10枚まで保存
+- 参拝を記録するときに、いただいた御朱印の写真も一緒に保存
 - 寺社ごとの参拝履歴を確認
 
 ### 3. 地図表示
@@ -52,7 +54,7 @@ PILGRIMは、神社や寺院への参拝記録と御朱印を管理するため�
 | Frontend | [Next.js](https://nextjs.org/) 16（App Router / Server Actions）、React 19、TypeScript、Tailwind CSS 4 |
 | Backend | Next.js Server Actions ＋ [Supabase](https://supabase.com/)（認証・API） |
 | Database | Supabase（PostgreSQL、Row Level Security で自分のデータだけを読み書き） |
-| Image Storage | Supabase Storage（御朱印の写真。非公開バケット `goshuin` に本人のフォルダごとに保存） |
+| Image Storage | Supabase Storage（御朱印と参拝の写真。非公開バケット `goshuin`・`visit-photos` に本人のフォルダごとに保存） |
 | Map API | [Leaflet](https://leafletjs.com/) ＋ [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（淡色地図） |
 | Infrastructure | Vercel（Next.js）＋ Supabase（予定） |
 
@@ -189,6 +191,7 @@ PILGRIM/
 - **wishlist（行きたい）**：ユーザーごとの、気になる寺社。参拝を記録しても自動では外れません
 - **shrine_lists・shrine_list_items（自分で作るリスト）**：名前を付けたリストと、その中の寺社。リストを削除しても寺社や記録は消えません
 - **visits（参拝記録）**：寺社、参拝日（後から変更可）、メモ。1つの寺社に何度でも記録できます
+- **visit_photos（参拝の写真）**：参拝記録、画像・サムネイルの保存場所
 - **goshuin（御朱印）**：寺社、参拝記録（任意）、いただいた日、メモ、表示する画像・サムネイル・元の写真の保存場所
 
 ### 地図のフィルターと検索
@@ -210,6 +213,13 @@ PILGRIM/
 - 元の写真も `<御朱印ID>_original.jpg` として残すので、御朱印のページから切り抜きをやり直したり、元の写真に戻したりできます。色を変えない「切り抜きだけ」と「写真のまま」も選べます。やり直した画像の保存先は `<御朱印ID>_<ランダムな文字列>.jpg` です。
 - 容量を抑えるため、仕上がりは長辺2048px、元の写真は2560px、サムネイルは640pxに縮小し、WebP（Safari など書き出せないブラウザでは JPEG）で1枚1MB以下に圧縮します。このとき位置情報などの EXIF も取り除かれます。
 - 御朱印や寺社を削除すると、写真ファイルも一緒に削除します。参拝記録を削除した場合は、御朱印は残り紐付けだけが外れます。
+
+### 参拝の写真の保存方法
+
+- 非公開バケット `visit-photos` に `<ユーザーID>/<参拝記録ID>/<ランダムな文字列>.webp`（一覧用は `_thumb`）として保存します。読み書きできるのは本人だけで、表示には1時間有効な一時URLを使います。
+- ブラウザで長辺2048px・1枚500KB以下に圧縮してから送ります。位置情報などの EXIF も取り除かれます。
+- 参拝記録と御朱印を先に保存し、写真は1枚ずつ送ります。途中で通信が切れても、もう一度保存を押せば残りだけを送り、二重には登録されません。
+- 参拝記録や寺社を削除すると、参拝の写真ファイルも一緒に削除します。
 
 ## Target
 

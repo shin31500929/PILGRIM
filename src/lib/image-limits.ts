@@ -15,3 +15,8 @@ export const THUMBNAIL_TARGET_BYTES = 128 * 1024;
 /** プロフィール画像の一辺（px） */
 export const AVATAR_EDGE = 512;
 export const AVATAR_TARGET_BYTES = 128 * 1024;
+/** 参拝の写真1枚の長辺（px）と、ブラウザで圧縮するときの上限 */
+export const VISIT_PHOTO_MAX_EDGE = 2048;
+export const VISIT_PHOTO_TARGET_BYTES = 500 * 1024;
+/** 1回の参拝に付けられる写真の枚数 */
+export const MAX_VISIT_PHOTOS = 10;

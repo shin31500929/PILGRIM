@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteButton } from "@/components/delete-button";
 import { KindIcon, PinIcon } from "@/components/icons";
+import { type Photo, PhotoStrip } from "@/components/photo-strip";
 import { Scenery } from "@/components/scenery";
 import { BackLink, ButtonLink, EmptyState, LinkTabs } from "@/components/ui";
 import { ListPicker } from "@/components/list-picker";
@@ -10,6 +11,7 @@ import { WishButton } from "@/components/wish-button";
 import { SHRINE_KIND_LABELS, formatDateWithDay } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
 import { requireUser } from "@/lib/supabase/server";
+import { photosByVisit } from "@/lib/visit-photos";
 import { GoshuinGrid } from "../../goshuin/goshuin-grid";
 import { deleteShrine, saveShrineNote } from "../actions";
 import { ShrineNoteForm } from "./shrine-note-form";
@@ -20,11 +22,12 @@ async function getShrine(id: string) {
   const { data } = await supabase
     .from("shrines")
     .select(
-      "*, visits(id, visited_on, notes), goshuin(id, received_on, thumbnail_path), shrine_notes(notes), wishlist(shrine_id)",
+      "*, visits(id, visited_on, notes, visit_photos(id, image_path, thumbnail_path)), goshuin(id, received_on, thumbnail_path, visit_id), shrine_notes(notes), wishlist(shrine_id)",
     )
     .eq("id", id)
     .order("visited_on", { referencedTable: "visits", ascending: false })
     .order("received_on", { referencedTable: "goshuin", ascending: false, nullsFirst: false })
+    .order("created_at", { referencedTable: "visits.visit_photos" })
     .maybeSingle();
   if (!data) return null;
   const urls = await signedImageUrls(
@@ -39,6 +42,7 @@ async function getShrine(id: string) {
     goshuinCards: data.goshuin.map((g) => ({
       id: g.id,
       received_on: g.received_on,
+      visitId: g.visit_id,
       thumbnailUrl: urls.get(g.thumbnail_path),
     })),
   };
@@ -66,6 +70,8 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
   const { tab: tabParam } = await searchParams;
   const tab = tabParam === "goshuin" || tabParam === "visits" ? tabParam : "overview";
   const base = `/shrines/${shrine.id}`;
+  const photos =
+    tab === "visits" ? await photosByVisit((await requireUser()).supabase, shrine.visits) : null;
 
   const location = [shrine.prefecture, shrine.address].filter(Boolean).join(" ");
   const approximate = shrine.location_precision === "town" || shrine.location_precision === "city";
@@ -257,27 +263,38 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
           ) : (
             <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl bg-white shadow-sm">
               {shrine.visits.map((v) => (
-                <li key={v.id} className="flex items-start justify-between gap-4 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="font-medium text-stone-900">{formatDateWithDay(v.visited_on)}</p>
-                    {v.notes && (
-                      <p className="mt-0.5 whitespace-pre-wrap text-sm text-stone-600">{v.notes}</p>
-                    )}
+                <li key={v.id} className="px-4 py-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="font-medium text-stone-900">
+                        {formatDateWithDay(v.visited_on)}
+                      </p>
+                      {v.notes && (
+                        <p className="mt-0.5 whitespace-pre-wrap text-sm text-stone-600">
+                          {v.notes}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1 text-sm sm:flex-row sm:gap-4">
+                      <Link
+                        href={`/shrines/${shrine.id}/goshuin/new?visit=${v.id}`}
+                        className="text-stone-500 hover:text-vermilion"
+                      >
+                        御朱印を追加
+                      </Link>
+                      <Link
+                        href={`/visits/${v.id}/edit`}
+                        className="text-stone-500 hover:text-vermilion"
+                      >
+                        変更・写真を追加
+                      </Link>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 text-sm sm:flex-row sm:gap-4">
-                    <Link
-                      href={`/shrines/${shrine.id}/goshuin/new?visit=${v.id}`}
-                      className="text-stone-500 hover:text-vermilion"
-                    >
-                      御朱印を追加
-                    </Link>
-                    <Link
-                      href={`/visits/${v.id}/edit`}
-                      className="text-stone-500 hover:text-vermilion"
-                    >
-                      日付・メモを変更
-                    </Link>
-                  </div>
+                  <VisitPhotos
+                    label={`${formatDateWithDay(v.visited_on)} の参拝`}
+                    photos={photos?.get(v.id) ?? []}
+                    goshuin={shrine.goshuinCards.filter((g) => g.visitId === v.id)}
+                  />
                 </li>
               ))}
             </ul>
@@ -292,6 +309,45 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
         </ButtonLink>
       </div>
     </div>
+  );
+}
+
+/** 参拝でいただいた御朱印と、参拝の写真 */
+function VisitPhotos({
+  label,
+  photos,
+  goshuin,
+}: {
+  label: string;
+  photos: Photo[];
+  goshuin: { id: string; thumbnailUrl?: string }[];
+}) {
+  return (
+    <PhotoStrip photos={photos} label={label}>
+      {goshuin.length > 0 &&
+        goshuin.map((g) => (
+          <li key={g.id}>
+            <Link
+              href={`/goshuin/${g.id}`}
+              aria-label={`${label}でいただいた御朱印を見る`}
+              className="relative block size-16 overflow-hidden rounded-lg bg-stone-100 ring-vermilion/40 hover:ring-2 sm:size-20"
+            >
+              {g.thumbnailUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage の一時URL
+                <img
+                  src={g.thumbnailUrl}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover"
+                />
+              )}
+              <span className="absolute inset-x-0 bottom-0 bg-vermilion/90 text-center text-[0.625rem] leading-4 text-white">
+                御朱印
+              </span>
+            </Link>
+          </li>
+        ))}
+    </PhotoStrip>
   );
 }
 

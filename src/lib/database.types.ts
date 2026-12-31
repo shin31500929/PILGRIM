@@ -176,6 +176,38 @@ export type Database = {
           },
         ];
       };
+      visit_photos: {
+        Row: {
+          id: string;
+          user_id: string;
+          visit_id: string;
+          image_path: string;
+          thumbnail_path: string;
+          image_width: number | null;
+          image_height: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          visit_id: string;
+          image_path: string;
+          thumbnail_path: string;
+          image_width?: number | null;
+          image_height?: number | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["visit_photos"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "visit_photos_visit_id_fkey";
+            columns: ["visit_id"];
+            isOneToOne: false;
+            referencedRelation: "visits";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       goshuin: {
         Row: {
           id: string;
