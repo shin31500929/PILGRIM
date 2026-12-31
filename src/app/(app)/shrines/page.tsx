@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PinIcon, TempleIcon, ToriiIcon } from "@/components/icons";
 import { Scenery } from "@/components/scenery";
-import { PageHeader, SectionHeader } from "@/components/ui";
+import { ButtonLink, PageHeader, SectionHeader } from "@/components/ui";
 import type { PREFECTURES } from "@/lib/format";
 import { ShrineSearch } from "./shrine-search";
 
@@ -25,7 +25,14 @@ export default async function ShrinesPage({ searchParams }: PageProps<"/shrines"
   const { q, pref } = await searchParams;
   return (
     <>
-      <PageHeader title="探す" />
+      <PageHeader
+        title="探す"
+        actions={
+          <ButtonLink href="/shrines/new" variant="secondary">
+            ＋ 寺社を登録
+          </ButtonLink>
+        }
+      />
       <ShrineSearch
         q={typeof q === "string" ? q : ""}
         prefecture={typeof pref === "string" ? pref : ""}

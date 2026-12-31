@@ -14,6 +14,7 @@ export default async function ChooseShrinePage({ searchParams }: PageProps<"/gos
         q={typeof q === "string" ? q : ""}
         prefecture={typeof pref === "string" ? pref : ""}
         action="/goshuin/new"
+        registerFor="goshuin"
         linkTo={(id) => `/shrines/${id}/goshuin/new`}
       />
     </>

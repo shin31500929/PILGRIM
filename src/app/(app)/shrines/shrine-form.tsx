@@ -1,25 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, FormError, buttonClass, inputClass } from "@/components/ui";
 import type { Shrine } from "@/lib/database.types";
 import { type FormState, initialFormState } from "@/lib/form-state";
 import { PREFECTURES, SHRINE_KIND_LABELS } from "@/lib/format";
+import { LocationPicker } from "./location-picker";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   shrine?: Shrine;
+  /** 新しく登録するときの初期値（検索した名前など） */
+  defaults?: { name: string; prefecture: string };
   cancelHref: string;
   submitLabel: string;
 };
 
-export function ShrineForm({ action, shrine, cancelHref, submitLabel }: Props) {
+export function ShrineForm({ action, shrine, defaults, cancelHref, submitLabel }: Props) {
   const [state, formAction] = useActionState(action, initialFormState);
   const e = state.fieldErrors ?? {};
   // エラーで戻ってきたときは送信した値を、そうでなければ保存済みの値を初期値にする
-  const v = (key: keyof Shrine) => state.values?.[key] ?? shrine?.[key]?.toString() ?? "";
+  const v = (key: keyof Shrine) =>
+    state.values?.[key] ??
+    shrine?.[key]?.toString() ??
+    (key === "name" || key === "prefecture" ? defaults?.[key] : undefined) ??
+    "";
+  const [prefecture, setPrefecture] = useState<(typeof PREFECTURES)[number] | "">(
+    () => PREFECTURES.find((p) => p === v("prefecture")) ?? "",
+  );
+  const initialPosition =
+    shrine && shrine.latitude !== null && shrine.longitude !== null
+      ? { lat: shrine.latitude, lng: shrine.longitude }
+      : null;
 
   return (
     <form action={formAction} className="space-y-5 rounded-xl bg-white p-6 shadow-sm">
@@ -64,6 +78,7 @@ export function ShrineForm({ action, shrine, cancelHref, submitLabel }: Props) {
             // select は form リセット時に新しい defaultValue を反映しないため key で作り直す
             key={v("prefecture")}
             defaultValue={v("prefecture")}
+            onChange={(ev) => setPrefecture(PREFECTURES.find((p) => p === ev.target.value) ?? "")}
             className={inputClass}
           >
             <option value="">選択しない</option>
@@ -85,28 +100,11 @@ export function ShrineForm({ action, shrine, cancelHref, submitLabel }: Props) {
         </Field>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="緯度" htmlFor="latitude" error={e.latitude} hint="地図表示に使います（任意）">
-          <input
-            id="latitude"
-            name="latitude"
-            inputMode="decimal"
-            defaultValue={v("latitude")}
-            placeholder="例：34.9671"
-            className={inputClass}
-          />
-        </Field>
-        <Field label="経度" htmlFor="longitude" error={e.longitude}>
-          <input
-            id="longitude"
-            name="longitude"
-            inputMode="decimal"
-            defaultValue={v("longitude")}
-            placeholder="例：135.7727"
-            className={inputClass}
-          />
-        </Field>
-      </div>
+      <LocationPicker
+        initial={initialPosition}
+        prefecture={prefecture}
+        error={e.latitude ?? e.longitude}
+      />
 
       <Field label="Webサイト" htmlFor="website" error={e.website}>
         <input

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShrineRow } from "@/components/shrine-row";
-import { EmptyState, buttonClass, inputClass } from "@/components/ui";
+import { ButtonLink, EmptyState, buttonClass, inputClass } from "@/components/ui";
 import type { ShrineKind } from "@/lib/database.types";
 import { PREFECTURES, SHRINE_KIND_LABELS, formatDateDots } from "@/lib/format";
 import { searchTerms } from "@/lib/search";
 import { requireUser } from "@/lib/supabase/server";
+import type { AfterRegister } from "./after-register";
 
 const SEARCH_LIMIT = 50;
 
@@ -41,6 +42,7 @@ export async function ShrineSearch({
   prefecture,
   linkTo,
   action,
+  registerFor,
   children,
 }: {
   q: string;
@@ -49,6 +51,8 @@ export async function ShrineSearch({
   linkTo: (id: string) => string;
   /** 検索フォームの送信先（このページ自身） */
   action: string;
+  /** 寺社を登録したあと、そのまま記録に進むとき */
+  registerFor?: AfterRegister;
   /** 検索していないときだけ、検索欄の下に表示する */
   children?: ReactNode;
 }) {
@@ -58,6 +62,12 @@ export async function ShrineSearch({
   const pref = (PREFECTURES as readonly string[]).includes(prefecture) ? prefecture : "";
   let rows: Row[];
   let heading: string;
+
+  const registerParams = new URLSearchParams();
+  if (query) registerParams.set("name", query);
+  if (pref) registerParams.set("pref", pref);
+  if (registerFor) registerParams.set("next", registerFor);
+  const registerHref = `/shrines/new${registerParams.size > 0 ? `?${registerParams}` : ""}`;
 
   if (terms.length > 0) {
     const { data, error } = await supabase.rpc("search_shrines", {
@@ -146,7 +156,12 @@ export async function ShrineSearch({
         {rows.length === 0 ? (
           <EmptyState>
             {terms.length > 0 ? (
-              <p>見つかりませんでした。名前や地名の一部だけで探すと見つかることがあります。</p>
+              <>
+                <p>見つかりませんでした。名前や地名の一部だけで探すと見つかることがあります。</p>
+                <ButtonLink href={registerHref} className="mt-5">
+                  この寺社を登録する
+                </ButtonLink>
+              </>
             ) : (
               <p>
                 参拝・御朱印・メモを記録した寺社がここに並びます。
@@ -186,13 +201,14 @@ export async function ShrineSearch({
             ))}
           </ul>
         )}
-        <p className="text-sm text-stone-500">
-          探している寺社がデータにない場合は
-          <Link href="/shrines/new" className="text-vermilion underline">
-            自分で追加
-          </Link>
-          できます。
-        </p>
+        {!(terms.length > 0 && rows.length === 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm">
+            <p className="text-sm text-stone-600">探している寺社が見つからないときは</p>
+            <ButtonLink href={registerHref} variant="secondary">
+              寺社を登録する
+            </ButtonLink>
+          </div>
+        )}
       </section>
     </div>
   );
