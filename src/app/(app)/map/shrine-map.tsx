@@ -11,8 +11,9 @@ import { PREFECTURES } from "@/lib/format";
 import { PREFECTURE_BOUNDS } from "@/lib/prefecture-bounds";
 
 type MapShrine = MapShrines["shrines"][number];
+type ShrineList = { id: string; name: string };
 type Prefecture = (typeof PREFECTURES)[number];
-type VisitFilter = "all" | "visited" | "unvisited" | "wished";
+type VisitFilter = "all" | "visited" | "unvisited" | "wished" | `list:${string}`;
 type Filters = {
   kinds: Record<"shrine" | "temple", boolean>;
   visit: VisitFilter;
@@ -39,7 +40,7 @@ const KIND_COLORS: Record<ShrineKind, string> = {
   temple: "#5b4a8a",
   other: "#57534e",
 };
-/** まだ参拝していない「行きたい」寺社のピン（globals.css の --color-wish と同じ色） */
+/** まだ参拝していない「行きたい」やリストの寺社のピン（globals.css の --color-wish と同じ色） */
 const WISH_COLOR = "#a8660a";
 const KIND_LABELS: Record<ShrineKind, string> = { shrine: "神社", temple: "寺院", other: "その他" };
 
@@ -68,13 +69,17 @@ function loadSavedView() {
 }
 
 /** 寺社ページから地図に戻ったときのために、タブを閉じるまでフィルターを覚えておく */
-function loadSavedFilters(): Filters {
+function loadSavedFilters(lists: ShrineList[]): Filters {
   try {
     const saved = JSON.parse(sessionStorage.getItem(FILTERS_STORAGE_KEY) ?? "null");
     if (saved) {
       return {
         kinds: { shrine: saved.kinds?.shrine !== false, temple: saved.kinds?.temple !== false },
-        visit: ["visited", "unvisited", "wished"].includes(saved.visit) ? saved.visit : "all",
+        visit:
+          ["visited", "unvisited", "wished"].includes(saved.visit) ||
+          lists.some((l) => saved.visit === `list:${l.id}`)
+            ? saved.visit
+            : "all",
         prefecture: PREFECTURES.includes(saved.prefecture) ? saved.prefecture : "",
       };
     }
@@ -84,7 +89,7 @@ function loadSavedFilters(): Filters {
   return DEFAULT_FILTERS;
 }
 
-/** 自分に関わる寺社のピン。参拝済みは種別の色、未参拝の「行きたい」は黄土色で、「行きたい」にはしおりを付ける */
+/** 自分に関わる寺社のピン。参拝済みは種別の色、未参拝の「行きたい」やリストの寺社は黄土色で、「行きたい」にはしおりを付ける */
 function pinHtml({ kind, wished, visited, has_goshuin }: MapShrine) {
   const symbol = kind === "temple" ? TEMPLE_PATH : TORII_PATH;
   const color = visited || has_goshuin ? KIND_COLORS[kind] : WISH_COLOR;
@@ -157,6 +162,7 @@ async function loadShrines({
   if (visit === "unvisited") params.set("recorded", "0");
   else if (visit === "visited") params.set("recorded", "1");
   else if (visit === "wished") params.set("wished", "1");
+  else if (visit !== "all") params.set("list", visit.slice("list:".length));
   else if (!showsUnvisited) params.set("mine", "1");
   const requestId = ++counter.current;
   setStatus("読み込み中…");
@@ -175,7 +181,7 @@ async function loadShrines({
   const { shrines, total } = json;
   layer.clearLayers();
   for (const s of shrines) {
-    const mine = s.visited || s.has_goshuin || s.wished;
+    const mine = s.visited || s.has_goshuin || s.wished || visit.startsWith("list:");
     const position: [number, number] = [s.latitude, s.longitude];
     const marker = mine
       ? L.marker(position, {
@@ -204,12 +210,13 @@ async function loadShrines({
   if (usesOsm) map.attributionControl.addAttribution(OSM_ATTRIBUTION);
   else map.attributionControl.removeAttribution(OSM_ATTRIBUTION);
 
-  const label = {
+  const labels: Partial<Record<VisitFilter, string>> = {
     all: "",
     visited: "参拝済み・御朱印ありの",
     unvisited: "未参拝の",
     wished: "「行きたい」",
-  }[visit];
+  };
+  const label = labels[visit] ?? "リストの";
   if (visit === "all" && !showsUnvisited) {
     setStatus(
       `参拝した寺社と「行きたい」寺社 ${total.toLocaleString()} 件を表示中。地図を拡大するか都道府県を選ぶと、ほかの寺社も表示されます。`,
@@ -229,10 +236,13 @@ async function loadShrines({
 export function ShrineMap({
   focus,
   preset,
+  lists,
 }: {
   focus: { lat: number; lng: number } | null;
   /** 指定があれば、前回のしぼり込みの代わりに使う */
   preset: Filters | null;
+  /** 自分で作ったリスト（しぼり込みの選択肢） */
+  lists: ShrineList[];
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
@@ -313,13 +323,13 @@ export function ShrineMap({
       });
       // 寺社ページから場所を見に来たときは、その寺社が隠れないようにフィルターを使わない
       if (!focus) {
-        const saved = preset ?? loadSavedFilters();
+        const saved = preset ?? loadSavedFilters(lists);
         if (preset) {
           sessionStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(saved));
           if (preset.prefecture)
             map.fitBounds(PREFECTURE_BOUNDS[preset.prefecture], { animate: false });
-          // 「行きたい」リストから来たときは、前回の表示位置に関係なく全体を見せる
-          else if (preset.visit === "wished")
+          // リストの「地図で見る」から来たときは、前回の表示位置に関係なく全体を見せる
+          else if (preset.visit !== "all")
             map.setView(JAPAN_VIEW.center, JAPAN_VIEW.zoom, { animate: false });
         }
         filtersRef.current = saved;
@@ -383,12 +393,21 @@ export function ShrineMap({
           <select
             value={filters.visit}
             onChange={(e) => changeFilters({ visit: e.target.value as VisitFilter })}
-            className="rounded-md border border-stone-300 bg-white px-2 py-1"
+            className="max-w-56 rounded-md border border-stone-300 bg-white px-2 py-1"
           >
             <option value="all">すべて</option>
             <option value="visited">参拝済み・御朱印あり</option>
             <option value="unvisited">未参拝</option>
             <option value="wished">行きたい</option>
+            {lists.length > 0 && (
+              <optgroup label="自分のリスト">
+                {lists.map((l) => (
+                  <option key={l.id} value={`list:${l.id}`}>
+                    {l.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
         <label className="flex items-center gap-2">

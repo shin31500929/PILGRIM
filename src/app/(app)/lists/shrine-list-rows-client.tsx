@@ -4,19 +4,17 @@ import { useState } from "react";
 import { ShrineRow } from "@/components/shrine-row";
 import { ButtonLink, EmptyState } from "@/components/ui";
 import { WishButton } from "@/components/wish-button";
-import type { ShrineKind } from "@/lib/database.types";
 import { SHRINE_KIND_LABELS, formatDateDots } from "@/lib/format";
+import type { ListRow } from "./shrine-list-rows";
 
-type Row = {
-  id: string;
-  name: string;
-  kind: ShrineKind;
-  prefecture: string | null;
-  address: string | null;
-  lastVisitedOn: string | null;
-};
-
-export function WishlistRows({ initialRows }: { initialRows: Row[] }) {
+/** リストの中身。list がなければ「行きたい」 */
+export function ShrineListRows({
+  initialRows,
+  list,
+}: {
+  initialRows: ListRow[];
+  list?: { id: string; name: string };
+}) {
   // 誤って外してもその場で戻せるように、画面を離れるまでは外した寺社も残しておく
   const [rows] = useState(initialRows);
 
@@ -24,7 +22,9 @@ export function WishlistRows({ initialRows }: { initialRows: Row[] }) {
     return (
       <EmptyState>
         <p className="mb-4">
-          気になる寺社のページや地図で「行きたい」を押すと、ここに並びます。
+          {list
+            ? "寺社のページで「リスト」を押すと、ここに入れられます。"
+            : "気になる寺社のページや地図で「行きたい」を押すと、ここに並びます。"}
         </p>
         <ButtonLink href="/shrines">寺社を探す</ButtonLink>
       </EmptyState>
@@ -48,7 +48,7 @@ export function WishlistRows({ initialRows }: { initialRows: Row[] }) {
                 .join("・")}
             />
           </div>
-          <WishButton shrineId={s.id} shrineName={s.name} initialWished compact />
+          <WishButton shrineId={s.id} shrineName={s.name} list={list} initialWished compact />
         </li>
       ))}
     </ul>

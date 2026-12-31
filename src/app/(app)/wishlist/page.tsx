@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ButtonLink, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
-import { WishlistRows } from "./wishlist-rows";
+import { ListTabs } from "../lists/list-tabs";
+import { ShrineListRows, toListRows } from "../lists/shrine-list-rows";
 
 export const metadata: Metadata = { title: "行きたい" };
 
@@ -13,16 +14,7 @@ export default async function WishlistPage() {
     .order("created_at", { ascending: false });
   if (error) throw new Error("「行きたい」リストを読み込めませんでした。");
 
-  const rows = data.map(({ shrine: { visits, ...shrine } }) => ({
-    ...shrine,
-    lastVisitedOn:
-      visits
-        .map((v) => v.visited_on)
-        .sort()
-        .at(-1) ?? null,
-  }));
-  // まだ参拝していない寺社を先に、それぞれ新しく入れた順に並べる
-  rows.sort((a, b) => Number(a.lastVisitedOn !== null) - Number(b.lastVisitedOn !== null));
+  const rows = toListRows(data.map((w) => w.shrine));
 
   return (
     <>
@@ -38,7 +30,8 @@ export default async function WishlistPage() {
           )
         }
       />
-      <WishlistRows initialRows={rows} />
+      <ListTabs current="wishlist" />
+      <ShrineListRows initialRows={rows} />
     </>
   );
 }

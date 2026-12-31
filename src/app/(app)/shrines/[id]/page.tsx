@@ -5,6 +5,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { KindIcon, PinIcon } from "@/components/icons";
 import { Scenery } from "@/components/scenery";
 import { BackLink, ButtonLink, EmptyState, LinkTabs } from "@/components/ui";
+import { ListPicker } from "@/components/list-picker";
 import { WishButton } from "@/components/wish-button";
 import { SHRINE_KIND_LABELS, formatDateWithDay } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
@@ -53,6 +54,15 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
   const shrine = await getShrine(id);
   if (!shrine) notFound();
 
+  // どのリストにも入っていなくても、選べるようにすべてのリストを読む
+  const { supabase } = await requireUser();
+  const { data: lists, error: listsError } = await supabase
+    .from("shrine_lists")
+    .select("id, name, shrine_list_items(shrine_id)")
+    .eq("shrine_list_items.shrine_id", shrine.id)
+    .order("created_at");
+  if (listsError) throw new Error("リストを読み込めませんでした。");
+
   const { tab: tabParam } = await searchParams;
   const tab = tabParam === "goshuin" || tabParam === "visits" ? tabParam : "overview";
   const base = `/shrines/${shrine.id}`;
@@ -72,7 +82,17 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
           <div className="absolute top-3 left-6 rounded-full bg-white/85 pl-3">
             <BackLink href="/shrines" label="探すへ戻る" />
           </div>
-          <div className="absolute top-3 right-4">
+          <div className="absolute top-3 right-4 flex gap-2">
+            <ListPicker
+              key={`lists-${shrine.id}`}
+              shrineId={shrine.id}
+              shrineName={shrine.name}
+              initialLists={lists.map((l) => ({
+                id: l.id,
+                name: l.name,
+                listed: l.shrine_list_items.length > 0,
+              }))}
+            />
             <WishButton
               key={shrine.id}
               shrineId={shrine.id}

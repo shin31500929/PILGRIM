@@ -105,6 +105,33 @@ export type Database = {
           },
         ];
       };
+      shrine_lists: {
+        Row: { id: string; user_id: string; name: string; created_at: string };
+        Insert: { id?: string; user_id?: string; name: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shrine_lists"]["Insert"]>;
+        Relationships: [];
+      };
+      shrine_list_items: {
+        Row: { list_id: string; shrine_id: string; created_at: string };
+        Insert: { list_id: string; shrine_id: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shrine_list_items"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "shrine_list_items_list_id_fkey";
+            columns: ["list_id"];
+            isOneToOne: false;
+            referencedRelation: "shrine_lists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shrine_list_items_shrine_id_fkey";
+            columns: ["shrine_id"];
+            isOneToOne: false;
+            referencedRelation: "shrines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       wishlist: {
         Row: { user_id: string; shrine_id: string; created_at: string };
         Insert: { user_id?: string; shrine_id: string; created_at?: string };
@@ -230,6 +257,8 @@ export type Database = {
           only_wished?: boolean;
           /** true=参拝済み・御朱印あり・行きたいのどれかに当てはまる寺社だけ */
           only_mine?: boolean;
+          /** 指定すると、そのリストに入れた寺社だけ */
+          only_list?: string | null;
         };
         Returns: MapShrines;
       };
