@@ -56,7 +56,7 @@ function currentTab(pathname: string) {
   if (/^\/visits\/new$|^\/shrines\/[^/]+\/visits\/new$/.test(pathname)) return "/visits/new";
   if (/^\/(visits|goshuin)(\/|$)|^\/shrines\/[^/]+\/goshuin(\/|$)/.test(pathname))
     return "/goshuin";
-  if (/^\/(shrines|map)(\/|$)/.test(pathname)) return "/shrines";
+  if (/^\/(shrines|map|wishlist|lists)(\/|$)/.test(pathname)) return "/shrines";
   if (/^\/(me|prefectures)(\/|$)/.test(pathname)) return "/me";
 }
 
