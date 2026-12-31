@@ -3,6 +3,7 @@ import Capacitor
 
 /// アプリの画面。Google ログインの処理を登録し、ブラウザの「戻る」ボタンがないので、画面の左端からのスワイプで前の画面に戻れるようにする
 class PilgrimViewController: CAPBridgeViewController {
+    private var splash: UIView?
     private var splashObservation: NSKeyValueObservation?
 
     override func viewDidLoad() {
@@ -24,22 +25,33 @@ class PilgrimViewController: CAPBridgeViewController {
         splash.frame = view.bounds
         splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(splash)
+        self.splash = splash
 
+        // 読み込みが終わっても、まだ描画されていないことがあるので、文字の書体がそろって描画されるまで待つ
+        let waitForPaint = """
+        await document.fonts.ready;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        """
         let earliestEnd = Date().addingTimeInterval(1.2)
         splashObservation = webView.observe(\.isLoading) { [weak self] webView, _ in
             guard !webView.isLoading else { return }
-            self?.splashObservation = nil
-            // 読み込みが終わっても、まだ描画されていないことがあるので、文字の書体がそろって描画されるまで待つ
-            let waitForPaint = """
-            await document.fonts.ready;
-            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-            """
-            webView.callAsyncJavaScript(waitForPaint, in: nil, in: .defaultClient) { _ in
-                DispatchQueue.main.asyncAfter(deadline: .now() + max(0.1, earliestEnd.timeIntervalSinceNow)) {
-                    UIView.animate(withDuration: 0.4, animations: { splash.alpha = 0 }) { _ in
-                        splash.removeFromSuperview()
-                    }
-                }
+            // つながらないときは続けて案内のページを読み込み、待っている処理の結果が返らないことがある。
+            // そのため読み込みが終わるたびに待ち直し、結果が返らなくても一定の時間で消す
+            webView.callAsyncJavaScript(waitForPaint, in: nil, in: .defaultClient) { [weak self] result in
+                guard case .success = result else { return }
+                self?.hideSplash(after: max(0.1, earliestEnd.timeIntervalSinceNow))
+            }
+            self?.hideSplash(after: 2.5)
+        }
+    }
+
+    private func hideSplash(after delay: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, let splash = self.splash else { return }
+            self.splash = nil
+            self.splashObservation = nil
+            UIView.animate(withDuration: 0.4, animations: { splash.alpha = 0 }) { _ in
+                splash.removeFromSuperview()
             }
         }
     }
