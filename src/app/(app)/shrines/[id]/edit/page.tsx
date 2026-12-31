@@ -13,7 +13,7 @@ export default async function EditShrinePage({ params }: PageProps<"/shrines/[id
 
   return (
     <>
-      <PageHeader title={`${shrine.name} を編集`} />
+      <PageHeader title={`${shrine.name} を編集`} backHref={`/shrines/${shrine.id}`} />
       <ShrineForm
         action={updateShrine.bind(null, shrine.id)}
         shrine={shrine}

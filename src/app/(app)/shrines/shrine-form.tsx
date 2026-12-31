@@ -22,7 +22,7 @@ export function ShrineForm({ action, shrine, cancelHref, submitLabel }: Props) {
   const v = (key: keyof Shrine) => state.values?.[key] ?? shrine?.[key]?.toString() ?? "";
 
   return (
-    <form action={formAction} className="space-y-5 rounded-lg bg-white p-6 shadow-sm">
+    <form action={formAction} className="space-y-5 rounded-xl bg-white p-6 shadow-sm">
       <FormError message={state.error} />
 
       <Field label="名称" htmlFor="name" error={e.name} required>
@@ -119,7 +119,7 @@ export function ShrineForm({ action, shrine, cancelHref, submitLabel }: Props) {
         />
       </Field>
 
-      <div className="flex justify-end gap-2">
+      <div className="grid auto-cols-fr grid-flow-col gap-3 pt-2">
         <Link href={cancelHref} className={buttonClass("secondary")}>
           キャンセル
         </Link>

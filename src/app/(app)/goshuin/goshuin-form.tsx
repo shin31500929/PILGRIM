@@ -167,7 +167,7 @@ export function GoshuinForm({
         />
       </Field>
 
-      <div className="flex justify-end gap-2">
+      <div className="grid auto-cols-fr grid-flow-col gap-3 pt-2">
         <Link href={cancelHref} className={buttonClass("secondary")}>
           キャンセル
         </Link>

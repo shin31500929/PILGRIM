@@ -9,7 +9,7 @@ export default async function ChooseShrinePage({ searchParams }: PageProps<"/gos
   const { q, pref } = await searchParams;
   return (
     <>
-      <PageHeader title="どの寺社の御朱印ですか？" />
+      <PageHeader title="どの寺社の御朱印ですか？" backHref="/goshuin" />
       <ShrineSearch
         q={typeof q === "string" ? q : ""}
         prefecture={typeof pref === "string" ? pref : ""}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { RecordSearchForm } from "@/components/record-search-form";
-import { ButtonLink, EmptyState, PageHeader } from "@/components/ui";
-import { SHRINE_KIND_LABELS, formatDate } from "@/lib/format";
+import { ButtonLink, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
+import { SHRINE_KIND_LABELS, formatDate, formatDateDots } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
 import { matchesTerms, searchTerms } from "@/lib/search";
 import { requireUser } from "@/lib/supabase/server";
@@ -33,6 +33,7 @@ export default async function GoshuinListPage({ searchParams }: PageProps<"/gosh
       g.notes,
       g.received_on,
       g.received_on && formatDate(g.received_on),
+      g.received_on && formatDateDots(g.received_on),
     ]),
   );
   const urls = await signedImageUrls(
@@ -43,8 +44,15 @@ export default async function GoshuinListPage({ searchParams }: PageProps<"/gosh
   return (
     <>
       <PageHeader
-        title="御朱印"
+        title="コレクション"
         actions={<ButtonLink href="/goshuin/new">＋ 御朱印を追加</ButtonLink>}
+      />
+      <LinkTabs
+        label="コレクションの種類"
+        items={[
+          { href: "/goshuin", label: "御朱印", active: true },
+          { href: "/visits", label: "参拝履歴", active: false },
+        ]}
       />
       {goshuin.length > 0 && <RecordSearchForm action="/goshuin" q={q} />}
       {goshuin.length > 0 && items.length === 0 ? (

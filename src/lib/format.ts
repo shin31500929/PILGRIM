@@ -13,6 +13,17 @@ export function formatDate(isoDate: string): string {
   return `${y}年${m}月${d}日`;
 }
 
+/** "2026-12-29" → "2026.12.29" */
+export function formatDateDots(isoDate: string): string {
+  return isoDate.replaceAll("-", ".");
+}
+
+/** "2026-12-29" → "2026.12.29（火）" */
+export function formatDateWithDay(isoDate: string): string {
+  const day = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
+  return `${formatDateDots(isoDate)}（${"日月火水木金土"[day]}）`;
+}
+
 /** 日本時間の今日の日付（YYYY-MM-DD） */
 export function todayInJapan(): string {
   return new Intl.DateTimeFormat("en-CA", {

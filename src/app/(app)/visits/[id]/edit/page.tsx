@@ -22,6 +22,7 @@ export default async function EditVisitPage({ params }: PageProps<"/visits/[id]/
   return (
     <>
       <PageHeader
+        backHref={`/shrines/${visit.shrine.id}?tab=visits`}
         title={`${visit.shrine.name} の参拝記録`}
         actions={
           <DeleteButton
@@ -30,13 +31,13 @@ export default async function EditVisitPage({ params }: PageProps<"/visits/[id]/
           />
         }
       />
-      <div className="rounded-lg bg-white p-6 shadow-sm">
+      <div className="rounded-xl bg-white p-6 shadow-sm">
         <VisitForm
           action={updateVisit.bind(null, visit.id)}
           defaultDate={visit.visited_on}
           defaultNotes={visit.notes}
           submitLabel="保存する"
-          cancelHref={`/shrines/${visit.shrine.id}`}
+          cancelHref={`/shrines/${visit.shrine.id}?tab=visits`}
         />
       </div>
     </>
