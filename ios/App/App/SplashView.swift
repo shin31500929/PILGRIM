@@ -90,14 +90,43 @@ class SplashView: UIView {
     private func startFalling() {
         emitter.emitterShape = .line
         emitter.emitterCells = [fallingCell()]
-        // 表示は短いので、しばらく前から降っていたところから始める
-        emitter.beginTime = CACurrentMediaTime() - 8
+        emitter.beginTime = CACurrentMediaTime()
+        emitter.seed = .random(in: 1...UInt32.max)
+        scatterAtStart()
 
         let fadeIn = CABasicAnimation(keyPath: "opacity")
         fadeIn.fromValue = 0
         fadeIn.toValue = 1
         fadeIn.duration = 0.6
         emitter.superlayer?.add(fadeIn, forKey: "fadeIn")
+    }
+
+    /// 上から降ってくるのを待つと表示が終わってしまうので、最初の1回だけ画面全体に散らす
+    private func scatterAtStart() {
+        let height = bounds.height + 240
+        let duration = 0.1
+        let cell = fallingCell()
+        // 上から降り続けているときと同じ量になるようにする
+        cell.birthRate *= Float(height / cell.velocity / duration)
+
+        let scatter = CAEmitterLayer()
+        scatter.frame = bounds
+        scatter.emitterShape = .rectangle
+        scatter.emitterMode = .surface
+        scatter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.midY - 120)
+        scatter.emitterSize = CGSize(width: bounds.width * 1.3, height: height)
+        scatter.emitterCells = [cell]
+        scatter.beginTime = CACurrentMediaTime()
+        scatter.seed = .random(in: 1...UInt32.max)
+
+        // ふだんは 0 にして、最初の一瞬だけ出す
+        scatter.birthRate = 0
+        let burst = CABasicAnimation(keyPath: "birthRate")
+        burst.fromValue = 1
+        burst.toValue = 1
+        burst.duration = duration
+        scatter.add(burst, forKey: "burst")
+        emitter.superlayer?.addSublayer(scatter)
     }
 
     private func fallingCell() -> CAEmitterCell {
