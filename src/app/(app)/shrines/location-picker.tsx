@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { TORII_PATH } from "@/components/icons";
 import { buttonClass } from "@/components/ui";
 import type { PREFECTURES } from "@/lib/format";
+import { watchCurrentLocation } from "@/lib/current-location";
 import { PREFECTURE_BOUNDS } from "@/lib/prefecture-bounds";
 
 type Position = { lat: number; lng: number };
@@ -30,6 +31,7 @@ export function LocationPicker({
   const mapRef = useRef<Leaflet.Map | null>(null);
   const leafletRef = useRef<typeof Leaflet | null>(null);
   const markerRef = useRef<Leaflet.Marker | null>(null);
+  const stopLocationRef = useRef<(() => void) | null>(null);
   const [position, setPosition] = useState(initial);
   const [ready, setReady] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -63,6 +65,7 @@ export function LocationPicker({
     });
     return () => {
       cancelled = true;
+      stopLocationRef.current?.();
       map?.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -106,26 +109,32 @@ export function LocationPicker({
       mapRef.current?.fitBounds(PREFECTURE_BOUNDS[prefecture], { animate: false });
   }, [prefecture, ready]);
 
+  /** 現在地を1回だけ取得してピンを立てる */
   function pickCurrentLocation() {
-    if (!navigator.geolocation) {
-      setMessage("現在地を取得できませんでした。地図をタップして選んでください。");
-      return;
-    }
+    stopLocationRef.current?.();
+    let done = false;
+    const finish = (text: string) => {
+      done = true;
+      stopLocationRef.current?.();
+      stopLocationRef.current = null;
+      setLocating(false);
+      setMessage(text);
+    };
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        setMessage("");
-        const p = { lat: round(coords.latitude), lng: round(coords.longitude) };
+    setMessage("");
+    const stop = watchCurrentLocation(
+      ({ latitude, longitude }) => {
+        if (done) return;
+        finish("");
+        const p = { lat: round(latitude), lng: round(longitude) };
         setPosition(p);
         mapRef.current?.setView(p, 17);
       },
-      () => {
-        setLocating(false);
-        setMessage("現在地を取得できませんでした。地図をタップして選んでください。");
+      (text) => {
+        if (!done) finish(text);
       },
-      { enableHighAccuracy: true, timeout: 10_000 },
     );
+    if (!done) stopLocationRef.current = stop;
   }
 
   return (

@@ -10,6 +10,7 @@ const MAX_MAP_ROWS = 3000;
  * 地図の表示範囲内の寺社
  * GET /api/shrines/in-bounds?s=&w=&n=&e=&kinds=shrine,temple&pref=京都府&recorded=1
  * kinds・pref・recorded（1=参拝済み・御朱印あり、0=未参拝）は省略するとしぼり込まない
+ * wished=1 は「行きたい」だけ、mine=1 は参拝済み・御朱印あり・行きたいのどれかだけ、list=<リストのID> はそのリストだけ
  */
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -27,6 +28,9 @@ export async function GET(request: NextRequest) {
 
   const pref = q.get("pref");
   const recorded = q.get("recorded");
+  const list = q.get("list");
+  if (list !== null && !/^[0-9a-f-]{36}$/i.test(list))
+    return Response.json({ error: "bad list" }, { status: 400 });
 
   const { data, error } = await supabase.rpc("map_shrines", {
     south,
@@ -37,6 +41,9 @@ export async function GET(request: NextRequest) {
     pref: (PREFECTURES as readonly string[]).includes(pref ?? "") ? pref : null,
     recorded: recorded === "1" ? true : recorded === "0" ? false : null,
     max_rows: MAX_MAP_ROWS,
+    only_wished: q.get("wished") === "1",
+    only_mine: q.get("mine") === "1",
+    only_list: list,
   });
   if (error) {
     console.error("地図の寺社を読み込めませんでした", error);
