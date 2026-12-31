@@ -45,3 +45,166 @@ body {
   background: #1a73e8;
   box-shadow: 0 1px 6px rgb(30 30 30 / 0.45);
 }
+
+/* ホームの季節の演出（花びら・もみじ・雪・星・ほたる・雲） */
+.scene-fall {
+  position: absolute;
+  top: -20px;
+  animation: scene-fall linear infinite;
+}
+
+.scene-sway {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: scene-sway ease-in-out infinite alternate;
+}
+
+.scene-flutter {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: scene-flutter linear infinite;
+}
+
+.scene-twinkle {
+  position: absolute;
+  border-radius: 9999px;
+  animation: scene-twinkle ease-in-out infinite alternate;
+}
+
+.scene-wander {
+  position: absolute;
+  animation: scene-wander ease-in-out infinite;
+}
+
+.scene-glow {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #ecf99a;
+  box-shadow: 0 0 10px 4px rgb(214 240 110 / 0.65);
+  animation: scene-glow ease-in-out infinite;
+}
+
+.scene-drift {
+  animation: scene-drift 24s ease-in-out infinite alternate;
+}
+
+.scene-billow {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  animation: scene-billow ease-in-out infinite alternate;
+}
+
+/* 幅いっぱいの箱を動かして、画面の幅によらず端から端まで流す */
+.scene-pass {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  animation: scene-pass linear infinite;
+}
+
+@keyframes scene-fall {
+  to {
+    transform: translate(var(--drift), 300px);
+  }
+}
+
+@keyframes scene-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1)) rotate(-18deg);
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(18deg);
+  }
+}
+
+/* 裏返りながら回る */
+@keyframes scene-flutter {
+  to {
+    transform: rotate3d(1, 0.6, 0.8, 360deg);
+  }
+}
+
+@keyframes scene-twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@keyframes scene-wander {
+  25% {
+    transform: translate(var(--x1), var(--y1));
+  }
+  50% {
+    transform: translate(var(--x2), var(--y2));
+  }
+  75% {
+    transform: translate(var(--x3), var(--y3));
+  }
+}
+
+@keyframes scene-glow {
+  0%,
+  100% {
+    opacity: 0.05;
+    transform: scale(0.6);
+  }
+  45%,
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes scene-drift {
+  to {
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes scene-billow {
+  from {
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes scene-pass {
+  from {
+    transform: translateX(-140px);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 端末で「視差効果を減らす」を選んでいるときは、動かさずに散らして置く */
+@media (prefers-reduced-motion: reduce) {
+  .scene-fall,
+  .scene-sway,
+  .scene-flutter,
+  .scene-twinkle,
+  .scene-wander,
+  .scene-glow,
+  .scene-drift,
+  .scene-billow,
+  .scene-pass {
+    animation: none;
+  }
+
+  .scene-fall {
+    top: var(--rest-top);
+  }
+
+  .scene-pass {
+    left: var(--rest-left);
+  }
+}

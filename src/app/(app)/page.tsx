@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { GoshuinGrid } from "./goshuin/goshuin-grid";
 import { ToriiIcon } from "@/components/icons";
-import { Scenery } from "@/components/scenery";
+import { SeasonalScenery } from "@/components/seasonal-scenery";
 import { ShrineRow } from "@/components/shrine-row";
 import { ButtonLink, EmptyState, SectionHeader, StatCard } from "@/components/ui";
 import { formatDateDots } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
+import { sceneAt } from "@/lib/scene";
 import { getStats, statItems } from "@/lib/stats";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -41,7 +42,7 @@ export default async function HomePage() {
     <div className="space-y-8">
       <div>
         <div className="relative -mx-4 -mt-6 h-64 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-xl">
-          <Scenery palette="dawn" className="absolute inset-0 size-full" />
+          <SeasonalScenery initialScene={sceneAt(new Date())} />
           <div className="relative px-6 pt-6 text-white">
             <p className="flex items-center gap-2 font-serif text-sm font-semibold tracking-[0.2em]">
               <ToriiIcon className="size-5" />
