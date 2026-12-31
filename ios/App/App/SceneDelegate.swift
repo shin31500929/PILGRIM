@@ -16,13 +16,15 @@ class PilgrimViewController: CAPBridgeViewController {
         webView?.allowsBackForwardNavigationGestures = true
     }
 
-    /// 最初のページを読み込み終えるまで、起動画面（LaunchScreen）と同じ絵を重ねて白い画面を見せない。
-    /// 早く読み込めたときも、ちらつかないように少しの間は表示する
+    /// 最初のページを読み込み終えるまで、起動画面（LaunchScreen）に続く絵を重ねて白い画面を見せない。
+    /// 早く読み込めたときも、季節の動きが見えるように少しの間は表示する
     private func showSplash() {
         guard let webView,
-              let splash = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view
+              let splash = SplashView(
+                  frame: view.bounds,
+                  launchScreen: UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view
+              )
         else { return }
-        splash.frame = view.bounds
         splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(splash)
         self.splash = splash
@@ -32,7 +34,7 @@ class PilgrimViewController: CAPBridgeViewController {
         await document.fonts.ready;
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         """
-        let earliestEnd = Date().addingTimeInterval(1.2)
+        let earliestEnd = Date().addingTimeInterval(2)
         splashObservation = webView.observe(\.isLoading) { [weak self] webView, _ in
             guard !webView.isLoading else { return }
             // つながらないときは続けて案内のページを読み込み、待っている処理の結果が返らないことがある。

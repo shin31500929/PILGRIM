@@ -15,12 +15,6 @@
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="1" verticalHuggingPriority="1" horizontalCompressionResistancePriority="1" verticalCompressionResistancePriority="1" image="SplashMaple" translatesAutoresizingMaskIntoConstraints="NO" id="spl-mp-001">
-                                <rect key="frame" x="112.5" y="0" width="262.5" height="281"/>
-                                <constraints>
-                                    <constraint firstAttribute="width" secondItem="spl-mp-001" secondAttribute="height" multiplier="280:300" id="spl-mp-c01"/>
-                                </constraints>
-                            </imageView>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="1" verticalHuggingPriority="1" horizontalCompressionResistancePriority="1" verticalCompressionResistancePriority="1" image="SplashRoof" translatesAutoresizingMaskIntoConstraints="NO" id="spl-rf-001">
                                 <rect key="frame" x="35" y="387" width="340" height="280"/>
                                 <constraints>
@@ -37,11 +31,6 @@
                         </subviews>
                         <color key="backgroundColor" red="0.97254901960784312" green="0.96078431372549022" blue="0.93725490196078431" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
-                            <constraint firstItem="spl-mp-001" firstAttribute="top" secondItem="spl-vw-001" secondAttribute="top" id="spl-vw-c01"/>
-                            <constraint firstAttribute="trailing" secondItem="spl-mp-001" secondAttribute="trailing" id="spl-vw-c02"/>
-                            <constraint firstItem="spl-mp-001" firstAttribute="width" secondItem="spl-vw-001" secondAttribute="width" multiplier="0.7" priority="750" id="spl-vw-c03"/>
-                            <constraint firstItem="spl-mp-001" firstAttribute="width" relation="lessThanOrEqual" secondItem="spl-vw-001" secondAttribute="width" multiplier="0.7" id="spl-vw-c04"/>
-                            <constraint firstItem="spl-mp-001" firstAttribute="height" relation="lessThanOrEqual" secondItem="spl-vw-001" secondAttribute="height" multiplier="0.4" id="spl-vw-c05"/>
                             <constraint firstAttribute="bottom" secondItem="spl-rf-001" secondAttribute="bottom" id="spl-vw-c06"/>
                             <constraint firstAttribute="trailing" secondItem="spl-rf-001" secondAttribute="trailing" id="spl-vw-c07"/>
                             <constraint firstItem="spl-rf-001" firstAttribute="width" secondItem="spl-vw-001" secondAttribute="width" priority="750" id="spl-vw-c08"/>
@@ -59,7 +48,6 @@
     </scenes>
     <resources>
         <image name="SplashLogo" width="240" height="150"/>
-        <image name="SplashMaple" width="280" height="300"/>
         <image name="SplashRoof" width="500" height="412.5"/>
     </resources>
 </document>
