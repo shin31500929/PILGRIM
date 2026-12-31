@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RecordSearchForm } from "@/components/record-search-form";
-import { ButtonLink, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyAction, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
 import { SHRINE_KIND_LABELS, formatDate, formatDateDots } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
 import { matchesTerms, searchTerms } from "@/lib/search";
@@ -58,10 +58,7 @@ export default async function GoshuinListPage({ searchParams }: PageProps<"/gosh
       {goshuin.length > 0 && items.length === 0 ? (
         <EmptyState>「{q}」に合う御朱印は見つかりませんでした。</EmptyState>
       ) : items.length === 0 ? (
-        <EmptyState>
-          <p className="mb-4">まだ御朱印が保存されていません。</p>
-          <ButtonLink href="/goshuin/new">最初の御朱印を追加する</ButtonLink>
-        </EmptyState>
+        <EmptyAction href="/goshuin/new">最初の御朱印を追加する</EmptyAction>
       ) : (
         <>
           <p className="mb-4 text-sm text-stone-500">

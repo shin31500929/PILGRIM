@@ -185,6 +185,17 @@ export function StatCard({ items }: { items: { label: string; value: number; hre
   );
 }
 
+/** 記録が1件もないときに、最初の記録へ進むボタンだけを置いた枠 */
+export function EmptyAction({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <EmptyState>
+      <ButtonLink href={href} className="w-full max-w-64">
+        {children}
+      </ButtonLink>
+    </EmptyState>
+  );
+}
+
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-xl border border-dashed border-stone-300 bg-white/60 px-6 py-10 text-center text-stone-600">
