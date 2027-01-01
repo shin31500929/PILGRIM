@@ -30,7 +30,7 @@ PILGRIMは、神社や寺院への参拝記録と御朱印を管理するため�
 - 訪問した場所を視覚的に確認
 - これまでの参拝の軌跡を振り返る
 - 参拝していない神社・寺院も表示
-- フィルターをかけられるようにする
+- 参拝の有無、都道府県、神社の系統（稲荷信仰など）、寺院の宗派（曹洞宗など）でしぼり込み
 
 ### 4. 寺社情報
 - 神社・寺院の名称や所在地を管理
@@ -124,6 +124,7 @@ SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_SECRET_KEY=<secret key> 
   - 名称・所在地：[国税庁法人番号公表サイト](https://www.houjin-bangou.nta.go.jp/)の全件データから、名称が神社・寺院らしい宗教法人（約15万件）を抽出。土地開発公社や報徳社、修道院など、名称の終わり方が似ているだけの法人は除きます（`scripts/shrine-data/lib.mjs` の `isNotShrineOrTemple`）
   - 位置：所在地を[国土交通省 位置参照情報](https://nlftp.mlit.go.jp/isj/)（街区・大字町丁目）と照合して算出。番地まで一致したもの約49%、町丁目・大字まで約49%で、町丁目どまりのものは数百m〜数kmずれることがあります
   - 位置・Webサイト・Wikipedia など（任意）：[OpenStreetMap](https://www.openstreetmap.org/copyright)（ODbL、© OpenStreetMap contributors）。名称と距離で照合して上書きし、法人番号データにない寺社は追加します
+- 神社の系統と寺院の宗派は、データベースの `shrine_faiths` 関数が自動で付けます（表示名は `src/lib/faith.ts`）。系統は名称から判断し、宗派は OpenStreetMap の `denomination`、名称に入っている宗派名、主な本山・有名な寺院の一覧から付けます。どれにも当てはまらない寺院は「宗派の情報がない寺院」になります。
 - 神社庁や各宗派の資料はサイトごとに転載条件が異なるため取り込まず、寺社ページから検索できるようにしています。
 
 ### 起動

@@ -38,6 +38,8 @@ export default async function MapPage({ searchParams }: PageProps<"/map">) {
           prefecture: prefecture ?? ("" as const),
           kinds: { shrine: kind !== "temple", temple: kind !== "shrine" },
           visit,
+          shrineFaith: "" as const,
+          templeFaith: "" as const,
         }
       : null;
 

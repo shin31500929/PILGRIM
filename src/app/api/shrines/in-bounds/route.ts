@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import type { ShrineKind } from "@/lib/database.types";
+import { isShrineFaith, isTempleFaith } from "@/lib/faith";
 import { PREFECTURES } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,6 +12,7 @@ const MAX_MAP_ROWS = 3000;
  * GET /api/shrines/in-bounds?s=&w=&n=&e=&kinds=shrine,temple&pref=京都府&recorded=1
  * kinds・pref・recorded（1=参拝済み・御朱印あり、0=未参拝）は省略するとしぼり込まない
  * wished=1 は「行きたい」だけ、mine=1 は参拝済み・御朱印あり・行きたいのどれかだけ、list=<リストのID> はそのリストだけ
+ * sf=inari は神社をその系統だけ、tf=soto は寺院をその宗派だけにする（src/lib/faith.ts のコード）
  */
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -32,6 +34,9 @@ export async function GET(request: NextRequest) {
   if (list !== null && !/^[0-9a-f-]{36}$/i.test(list))
     return Response.json({ error: "bad list" }, { status: 400 });
 
+  const shrineFaith = q.get("sf");
+  const templeFaith = q.get("tf");
+
   const { data, error } = await supabase.rpc("map_shrines", {
     south,
     west,
@@ -44,6 +49,8 @@ export async function GET(request: NextRequest) {
     only_wished: q.get("wished") === "1",
     only_mine: q.get("mine") === "1",
     only_list: list,
+    shrine_faith: isShrineFaith(shrineFaith) ? shrineFaith : null,
+    temple_faith: isTempleFaith(templeFaith) ? templeFaith : null,
   });
   if (error) {
     console.error("地図の寺社を読み込めませんでした", error);

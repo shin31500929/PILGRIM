@@ -8,6 +8,7 @@ import { Scenery } from "@/components/scenery";
 import { BackLink, ButtonLink, EmptyState, LinkTabs } from "@/components/ui";
 import { ListPicker } from "@/components/list-picker";
 import { WishButton } from "@/components/wish-button";
+import { faithLabels } from "@/lib/faith";
 import { SHRINE_KIND_LABELS, formatDateWithDay } from "@/lib/format";
 import { signedImageUrls } from "@/lib/goshuin";
 import { requireUser } from "@/lib/supabase/server";
@@ -75,6 +76,7 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
 
   const location = [shrine.prefecture, shrine.address].filter(Boolean).join(" ");
   const approximate = shrine.location_precision === "town" || shrine.location_precision === "city";
+  const faiths = faithLabels(shrine.kind, shrine.faiths);
   const wikipediaUrl = wikipediaLink(shrine.wikipedia);
 
   return (
@@ -181,10 +183,15 @@ export default async function ShrinePage({ params, searchParams }: PageProps<"/s
                   <span className="text-stone-400">位置不明</span>
                 )}
               </dd>
-              {shrine.denomination && (
+              {faiths.length > 0 && (
                 <>
-                  <dt className="text-stone-500">宗派・系統</dt>
-                  <dd>{shrine.denomination}</dd>
+                  <dt className="text-stone-500">{shrine.kind === "temple" ? "宗派" : "系統"}</dt>
+                  <dd>
+                    {faiths.join("・")}
+                    {shrine.kind === "shrine" && (
+                      <span className="ml-2 text-xs text-stone-500">（名称から判断しています）</span>
+                    )}
+                  </dd>
                 </>
               )}
               {shrine.website && (
