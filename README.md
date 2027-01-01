@@ -56,7 +56,7 @@ PILGRIMは、神社や寺院への参拝記録と御朱印を管理するため�
 | Database | Supabase（PostgreSQL、Row Level Security で自分のデータだけを読み書き） |
 | Image Storage | Supabase Storage（御朱印と参拝の写真。非公開バケット `goshuin`・`visit-photos` に本人のフォルダごとに保存） |
 | Map API | [Leaflet](https://leafletjs.com/) ＋ [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（淡色地図） |
-| Infrastructure | Vercel（Next.js）＋ Supabase（予定） |
+| Infrastructure | iPhone アプリ（Capacitor。画面とデータを端末に保存）＋ Supabase。サイトは公開していません |
 
 ## Getting Started
 
@@ -147,16 +147,27 @@ npm run start
 
 ### iPhone のアプリとして入れる（Xcode）
 
-`ios/` は [Capacitor](https://capacitorjs.com/) の Xcode プロジェクトで、指定した URL で動いている PILGRIM を全画面のアプリとして表示します。Mac（Xcode 26 以上、Node.js 22 以上）と、USB でつないだ iPhone が必要です。
+`ios/` は [Capacitor](https://capacitorjs.com/) の Xcode プロジェクトです。画面と全国の寺社データ、自分の記録を iPhone の中に持つので、入れたあとは Mac で PILGRIM を動かしておく必要はなく、圏外でも記録できます。入れるときだけ、Mac（Xcode 26 以上、Node.js 22 以上）と、USB でつないだ iPhone が必要です。
 
 ```bash
 npm install
-npm run build && npm run start                       # 別のターミナルで動かしたままにする
-PILGRIM_APP_URL=http://$(scutil --get LocalHostName).local:3000 npx cap sync ios
+npm run ios          # 画面をビルドして ios/ に入れる（.env.local の Supabase の設定を使う）
 npx cap open ios
 ```
 
-Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。地図の現在地も、http のページでは WebView の位置情報が使えないため、`@capacitor/geolocation` で iPhone から直接受け取ります。起動画面の絵の元データは `ios/splash/` の SVG で、アプリには PNG に書き出したものを `Assets.xcassets` に入れています。`ios/` や `capacitor.config.ts`、Capacitor のプラグインを変えたときは、`npm install` と、`npx cap sync ios` からやり直してアプリを入れ直します。接続先を変えるときも `PILGRIM_APP_URL` を変えて同じ手順を行います。Mac につなぐ設定では、Mac で PILGRIM が動いていて、同じ Wi-Fi にいる間だけ使えます。
+Xcode で App ターゲットの Signing & Capabilities から自分の Team を選び、接続した iPhone を選んで実行します。画面も含めてアプリに入っているので、コードを変えたら `npm run ios` からやり直して入れ直します。無料の Apple Account で署名したアプリは、7日ごとに入れ直しが必要です（上書きで入れ直せば、iPhone の中の記録は残ります。アプリを削除すると、まだ送っていない記録も消えます）。
+
+Google のログイン画面だけは、アプリの上に開くシステムのブラウザに表示します（Google が WebView でのログインを受け付けないため）。地図の現在地は `@capacitor/geolocation` で iPhone から直接受け取ります。起動画面の絵の元データは `ios/splash/` の SVG で、アプリには PNG に書き出したものを `Assets.xcassets` に入れています。
+
+### アプリの中のデータと同期
+
+- **最初の1回**：通信できるところでログインすると、自分の記録と写真、全国の寺社データ（約18万件）を iPhone に保存します。寺社データを保存している間は、画面の上に進み具合が出ます。
+- **記録**：先に iPhone に保存し、つながっているときにクラウドの Supabase へ送ります。圏外で付けた記録は、次にアプリを開いていてつながったときに、付けた順に送ります。アプリを閉じている間は送りません。
+- **受信**：アプリを開いたときに、ブラウザなど、ほかの端末で付けた記録を受け取ります。同じ記録を両方で変えたときは、あとから送ったほうが残ります。
+- **圏外でできないこと**：ログイン、地図の背景の表示（寺社のピンは出ます）、別の端末で撮った御朱印の「元の写真」の表示、外部サイトを開くこと。
+- **送れなかったとき**：サーバーに断られた変更があると、画面の上に知らせが出ます。iPhone の記録は残り、もう一度送るか、その変更を取り消すかを選べます。
+
+画面は `src/app` のものをサイトと共通で使い、`mobile/` がサーバーの代わりをします。`mobile/data/rest.ts` は、アプリで使っている Supabase の問い合わせの書き方だけに対応しているので、新しい書き方を使ったときは、アプリ側でも動くかを確かめてください。データベースの `search_shrines` と `map_shrines`、テーブルの列の既定値を変えるときは、`mobile/data/` の `rpc.ts` と `rest.ts` もそろえます。
 
 ## Project Structure
 
@@ -180,6 +191,9 @@ PILGRIM/
 │   │   ├── supabase/             # Supabase クライアント（サーバー用・proxy 用）
 │   │   └── database.types.ts     # テーブルの型
 │   └── proxy.ts                  # セッション更新と未ログイン時のリダイレクト
+├── mobile/                       # iPhone アプリの中で画面を動かす仕組み（vite.config.mts でビルド）
+│   ├── data/                     # iPhone の中の記録・寺社データと、クラウドとの同期
+│   └── shims/                    # next/link などの代わり
 ├── supabase/
 │   ├── config.jsonc              # ローカル Supabase の設定
 │   └── migrations/               # テーブル定義（寺社・参拝記録・御朱印・メモ）と写真用バケット
