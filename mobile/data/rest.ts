@@ -521,7 +521,11 @@ export async function handleRest(store: Store, url: URL, init: RequestInit): Pro
     console.error(error);
     const status =
       error instanceof RestError || error instanceof RejectedError ? error.status : 500;
-    const code = error instanceof RestError ? error.code : "";
-    return json({ code, message: String(error), details: null, hint: null }, status);
+    // くわしい内容は上で記録しているので、画面には決まった文だけを返す
+    const { code, message } =
+      error instanceof RestError
+        ? error
+        : { code: "", message: "データを読み書きできませんでした。" };
+    return json({ code, message, details: null, hint: null }, status);
   }
 }
