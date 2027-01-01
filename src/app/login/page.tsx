@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { ToriiIcon } from "@/components/icons";
+import { GoogleIcon, ToriiIcon } from "@/components/icons";
 import { Scenery } from "@/components/scenery";
-import { FormError } from "@/components/ui";
-import { LoginForm } from "./login-form";
+import { FormError, buttonClass } from "@/components/ui";
 
 export const metadata: Metadata = { title: "ログイン" };
 
@@ -29,7 +28,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         {error === "google" && (
           <FormError message="Google でログインできませんでした。もう一度お試しください。" />
         )}
-        <LoginForm />
+        <form action="/auth/google" method="post" className="space-y-3 pt-4">
+          <button type="submit" className={`${buttonClass("secondary")} min-h-12 w-full`}>
+            <GoogleIcon className="mr-2 size-5" />
+            Google で続行
+          </button>
+          <p className="text-center text-sm text-stone-600">
+            はじめての方もここから登録できます。
+          </p>
+        </form>
       </div>
     </main>
   );

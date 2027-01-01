@@ -4,7 +4,6 @@
     <dependencies>
         <deployment identifier="iOS"/>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="17105"/>
-        <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
@@ -12,11 +11,35 @@
         <scene sceneID="EHf-IW-A2E">
             <objects>
                 <viewController id="01J-lp-oVM" sceneMemberID="viewController">
-                    <imageView key="view" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="Splash" id="snD-IY-ifK">
+                    <view key="view" contentMode="scaleToFill" id="spl-vw-001">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
-                        <autoresizingMask key="autoresizingMask"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                    </imageView>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="1" verticalHuggingPriority="1" horizontalCompressionResistancePriority="1" verticalCompressionResistancePriority="1" image="SplashRoof" translatesAutoresizingMaskIntoConstraints="NO" id="spl-rf-001">
+                                <rect key="frame" x="35" y="387" width="340" height="280"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="spl-rf-001" secondAttribute="height" multiplier="400:330" id="spl-rf-c01"/>
+                                </constraints>
+                            </imageView>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="1" verticalHuggingPriority="1" horizontalCompressionResistancePriority="1" verticalCompressionResistancePriority="1" image="SplashLogo" translatesAutoresizingMaskIntoConstraints="NO" id="spl-lg-001">
+                                <rect key="frame" x="67.5" y="205" width="240" height="150"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="240" id="spl-lg-c01"/>
+                                    <constraint firstAttribute="height" constant="150" id="spl-lg-c02"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.97254901960784312" green="0.96078431372549022" blue="0.93725490196078431" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstAttribute="bottom" secondItem="spl-rf-001" secondAttribute="bottom" id="spl-vw-c06"/>
+                            <constraint firstAttribute="trailing" secondItem="spl-rf-001" secondAttribute="trailing" id="spl-vw-c07"/>
+                            <constraint firstItem="spl-rf-001" firstAttribute="width" secondItem="spl-vw-001" secondAttribute="width" priority="750" id="spl-vw-c08"/>
+                            <constraint firstItem="spl-rf-001" firstAttribute="width" relation="lessThanOrEqual" secondItem="spl-vw-001" secondAttribute="width" id="spl-vw-c09"/>
+                            <constraint firstItem="spl-rf-001" firstAttribute="height" relation="lessThanOrEqual" secondItem="spl-vw-001" secondAttribute="height" multiplier="0.42" id="spl-vw-c10"/>
+                            <constraint firstItem="spl-lg-001" firstAttribute="centerX" secondItem="spl-vw-001" secondAttribute="centerX" id="spl-vw-c11"/>
+                            <constraint firstItem="spl-lg-001" firstAttribute="centerY" secondItem="spl-vw-001" secondAttribute="centerY" multiplier="0.84" id="spl-vw-c12"/>
+                        </constraints>
+                    </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
@@ -24,9 +47,7 @@
         </scene>
     </scenes>
     <resources>
-        <image name="Splash" width="1366" height="1366"/>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
+        <image name="SplashLogo" width="240" height="150"/>
+        <image name="SplashRoof" width="500" height="412.5"/>
     </resources>
 </document>
