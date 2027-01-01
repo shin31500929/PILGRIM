@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "dist-app/**",
     "next-env.d.ts",
     // Capacitor が生成する iOS のファイル
     "ios/**",

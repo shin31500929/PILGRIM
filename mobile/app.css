@@ -1,0 +1,13 @@
+/* サイトと同じ書体をアプリに入れておく（サイトでは next/font が用意する） */
+@import "@fontsource/noto-sans-jp/400.css";
+@import "@fontsource/noto-sans-jp/500.css";
+@import "@fontsource/noto-sans-jp/700.css";
+@import "@fontsource/noto-serif-jp/500.css";
+@import "@fontsource/noto-serif-jp/600.css";
+@import "../src/app/globals.css";
+@source "../src";
+
+:root {
+  --font-noto-sans-jp: "Noto Sans JP";
+  --font-noto-serif-jp: "Noto Serif JP";
+}
