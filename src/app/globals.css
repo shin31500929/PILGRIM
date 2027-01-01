@@ -31,6 +31,15 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
+/* iPhone アプリの中では、リンクを長押ししても「開く」などのメニューやプレビュー、文字の選択、
+   ほかのアプリへのドラッグを出さない（サイトでは今までどおり） */
+html[data-pilgrim-app] a {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* 地図のピン（Leaflet が付ける枠を消す） */
 .shrine-pin {
   background: none;
