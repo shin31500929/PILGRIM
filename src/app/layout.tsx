@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_JP, Noto_Serif_JP } from "next/font/google";
+import { MARK_APP_SCRIPT } from "@/lib/app-shell";
 import "./globals.css";
 
 const notoSansJp = Noto_Sans_JP({
@@ -33,12 +34,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // 翻訳拡張機能などが <html> にクラスを足しても警告を出さない（この要素の属性だけが対象）
+    // 翻訳拡張機能や MARK_APP_SCRIPT が <html> にクラスや属性を足しても警告を出さない（この要素の属性だけが対象）
     <html
       lang="ja"
       className={`${notoSansJp.variable} ${notoSerifJp.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MARK_APP_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
