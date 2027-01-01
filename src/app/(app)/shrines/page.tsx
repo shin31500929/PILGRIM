@@ -22,7 +22,7 @@ const FEATURED: {
 ];
 
 export default async function ShrinesPage({ searchParams }: PageProps<"/shrines">) {
-  const { q, pref } = await searchParams;
+  const { q, pref, faith } = await searchParams;
   return (
     <>
       <PageHeader
@@ -36,6 +36,7 @@ export default async function ShrinesPage({ searchParams }: PageProps<"/shrines"
       <ShrineSearch
         q={typeof q === "string" ? q : ""}
         prefecture={typeof pref === "string" ? pref : ""}
+        faith={typeof faith === "string" ? faith : ""}
         action="/shrines"
         linkTo={(id) => `/shrines/${id}`}
       >

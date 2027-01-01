@@ -21,6 +21,8 @@ export type MapShrines = {
     has_goshuin: boolean;
     /** 「行きたい」に入れている */
     wished: boolean;
+    /** 系統・宗派のコード（src/lib/faith.ts） */
+    faiths: string[];
     from_osm: boolean;
   }[];
 };
@@ -51,6 +53,8 @@ export type Database = {
           osm_ref: string | null;
           /** 検索用に名称・ふりがな・所在地をまとめた文字列（自動生成） */
           search_text: string | null;
+          /** 系統・宗派のコード（自動生成。src/lib/faith.ts） */
+          faiths: string[];
           created_at: string;
           updated_at: string;
         };
@@ -263,7 +267,7 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       search_shrines: {
-        Args: { terms: string[]; pref?: string | null; max_rows?: number };
+        Args: { terms: string[]; pref?: string | null; max_rows?: number; faith?: string | null };
         Returns: {
           id: string;
           name: string;
@@ -291,6 +295,10 @@ export type Database = {
           only_mine?: boolean;
           /** 指定すると、そのリストに入れた寺社だけ */
           only_list?: string | null;
+          /** 神社をこの系統だけにする（寺院には影響しない） */
+          shrine_faith?: string | null;
+          /** 寺院をこの宗派だけにする（神社には影響しない） */
+          temple_faith?: string | null;
         };
         Returns: MapShrines;
       };

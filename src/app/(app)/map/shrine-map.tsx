@@ -12,6 +12,15 @@ import {
   watchCurrentLocation,
 } from "@/lib/current-location";
 import type { MapShrines, ShrineKind } from "@/lib/database.types";
+import {
+  SHRINE_FAITH_OPTIONS,
+  type ShrineFaith,
+  TEMPLE_FAITH_OPTIONS,
+  type TempleFaith,
+  faithLabels,
+  isShrineFaith,
+  isTempleFaith,
+} from "@/lib/faith";
 import { PREFECTURES } from "@/lib/format";
 import { PREFECTURE_BOUNDS } from "@/lib/prefecture-bounds";
 
@@ -24,6 +33,10 @@ type Filters = {
   visit: VisitFilter;
   /** 空文字は全国 */
   prefecture: Prefecture | "";
+  /** 神社の系統。空文字はすべて */
+  shrineFaith: ShrineFaith | "";
+  /** 寺院の宗派。空文字はすべて */
+  templeFaith: TempleFaith | "";
 };
 
 /**
@@ -41,6 +54,8 @@ const DEFAULT_FILTERS: Filters = {
   kinds: { shrine: true, temple: true },
   visit: "all",
   prefecture: "",
+  shrineFaith: "",
+  templeFaith: "",
 };
 
 const KIND_COLORS: Record<ShrineKind, string> = {
@@ -89,6 +104,8 @@ function loadSavedFilters(lists: ShrineList[]): Filters {
             ? saved.visit
             : "all",
         prefecture: PREFECTURES.includes(saved.prefecture) ? saved.prefecture : "",
+        shrineFaith: isShrineFaith(saved.shrineFaith) ? saved.shrineFaith : "",
+        templeFaith: isTempleFaith(saved.templeFaith) ? saved.templeFaith : "",
       };
     }
   } catch {
@@ -110,6 +127,7 @@ function pinHtml({ kind, wished, visited, has_goshuin }: MapShrine) {
 function selectedDetail(s: MapShrine) {
   return [
     KIND_LABELS[s.kind],
+    ...faithLabels(s.kind, s.faiths),
     s.visited ? "参拝済み" : "未参拝",
     s.has_goshuin && "御朱印あり",
     s.wished && "行きたい",
@@ -142,7 +160,7 @@ async function loadShrines({
 }: MapContext) {
   if (!map || !L || !layer) return;
 
-  const { kinds, visit, prefecture } = filters;
+  const { kinds, visit, prefecture, shrineFaith, templeFaith } = filters;
   const showsUnvisited = prefecture !== "" || map.getZoom() >= MIN_ZOOM_FOR_ALL;
   if (!kinds.shrine && !kinds.temple) {
     counter.current++; // 読み込み中の結果は使わない
@@ -167,6 +185,8 @@ async function loadShrines({
   // 両方選んでいるときは、種別が「その他」の寺社も含めてすべて表示する
   if (!kinds.shrine || !kinds.temple) params.set("kinds", kinds.shrine ? "shrine" : "temple");
   if (prefecture) params.set("pref", prefecture);
+  if (kinds.shrine && shrineFaith) params.set("sf", shrineFaith);
+  if (kinds.temple && templeFaith) params.set("tf", templeFaith);
   if (visit === "unvisited") params.set("recorded", "0");
   else if (visit === "visited") params.set("recorded", "1");
   else if (visit === "wished") params.set("wished", "1");
@@ -250,6 +270,40 @@ function createLocationMarker(L: typeof Leaflet, map: Leaflet.Map, position: [nu
     zIndexOffset: 1000,
   }).addTo(map);
   return { circle, dot };
+}
+
+/** 系統・宗派の選択欄。その種類を表示していないときは選べない */
+function FaithSelect<T extends string>({
+  label,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: T | "";
+  options: [T, string][];
+  disabled: boolean;
+  onChange: (value: T | "") => void;
+}) {
+  return (
+    <label className={`flex items-center gap-2 ${disabled ? "opacity-50" : ""}`}>
+      <span className="text-stone-600">{label}</span>
+      <select
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value as T | "")}
+        className="max-w-56 rounded-md border border-stone-300 bg-white px-2 py-1"
+      >
+        <option value="">すべて</option>
+        {options.map(([code, name]) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 /** focus を渡すとその地点を拡大して表示する（寺社ページの「地図で見る」から） */
@@ -504,6 +558,20 @@ export function ShrineMap({
             ))}
           </select>
         </label>
+        <FaithSelect
+          label="神社の系統"
+          value={filters.shrineFaith}
+          options={SHRINE_FAITH_OPTIONS}
+          disabled={!filters.kinds.shrine}
+          onChange={(shrineFaith) => changeFilters({ shrineFaith })}
+        />
+        <FaithSelect
+          label="寺院の宗派"
+          value={filters.templeFaith}
+          options={TEMPLE_FAITH_OPTIONS}
+          disabled={!filters.kinds.temple}
+          onChange={(templeFaith) => changeFilters({ templeFaith })}
+        />
       </div>
       {/* isolate: 地図の部品（z-index 400〜1000）が下部のタブ列に重ならないようにする */}
       <div className="relative isolate -mx-4 sm:mx-0">
@@ -577,7 +645,7 @@ export function ShrineMap({
         </button>
         <div className="space-y-2 pl-1">
           <p id="map-help" hidden={!showHelp} className="text-xs leading-5 text-stone-500">
-            赤と紫のピンは参拝済み・御朱印ありの寺社、黄土色のピンはまだ参拝していない「行きたい」やリストの寺社です。「行きたい」の寺社にはしおりが付きます。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。
+            赤と紫のピンは参拝済み・御朱印ありの寺社、黄土色のピンはまだ参拝していない「行きたい」やリストの寺社です。「行きたい」の寺社にはしおりが付きます。法人番号データの所在地から位置を割り出しているため、ずれていることがあります。神社の系統は名称から、寺院の宗派は OpenStreetMap の情報や主な本山の一覧から付けています。宗派が分からない寺院は「宗派の情報がない寺院」に入ります。
           </p>
           <p className="text-sm text-stone-600" aria-live="polite">
             {status}

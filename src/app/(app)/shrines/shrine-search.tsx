@@ -3,6 +3,14 @@ import type { ReactNode } from "react";
 import { ShrineRow } from "@/components/shrine-row";
 import { ButtonLink, EmptyState, buttonClass, inputClass } from "@/components/ui";
 import type { ShrineKind } from "@/lib/database.types";
+import {
+  SHRINE_FAITHS,
+  SHRINE_FAITH_OPTIONS,
+  TEMPLE_FAITHS,
+  TEMPLE_FAITH_OPTIONS,
+  isShrineFaith,
+  isTempleFaith,
+} from "@/lib/faith";
 import { PREFECTURES, SHRINE_KIND_LABELS, formatDateDots } from "@/lib/format";
 import { searchTerms } from "@/lib/search";
 import { requireUser } from "@/lib/supabase/server";
@@ -36,10 +44,11 @@ function toRows(
   });
 }
 
-/** 名前や地名で寺社を探す。q がなければ自分が記録した寺社を表示する */
+/** 名前や地名、系統・宗派で寺社を探す。q も faith もなければ自分が記録した寺社を表示する */
 export async function ShrineSearch({
   q,
   prefecture,
+  faith,
   linkTo,
   action,
   registerFor,
@@ -47,6 +56,8 @@ export async function ShrineSearch({
 }: {
   q: string;
   prefecture: string;
+  /** 系統・宗派のコード（src/lib/faith.ts）。渡さなければ、選ぶ欄も出さない */
+  faith?: string;
   /** 各寺社のリンク先 */
   linkTo: (id: string) => string;
   /** 検索フォームの送信先（このページ自身） */
@@ -60,6 +71,12 @@ export async function ShrineSearch({
   const query = q.trim();
   const terms = searchTerms(query);
   const pref = (PREFECTURES as readonly string[]).includes(prefecture) ? prefecture : "";
+  const faithLabel = isShrineFaith(faith)
+    ? SHRINE_FAITHS[faith]
+    : isTempleFaith(faith)
+      ? TEMPLE_FAITHS[faith]
+      : "";
+  const searching = terms.length > 0 || faithLabel !== "";
   let rows: Row[];
   let heading: string;
 
@@ -69,11 +86,13 @@ export async function ShrineSearch({
   if (registerFor) registerParams.set("next", registerFor);
   const registerHref = `/shrines/new${registerParams.size > 0 ? `?${registerParams}` : ""}`;
 
-  if (terms.length > 0) {
+  if (searching) {
     const { data, error } = await supabase.rpc("search_shrines", {
       terms,
       pref: pref || null,
       max_rows: SEARCH_LIMIT,
+      // 使わないときは渡さない
+      ...(faithLabel && { faith }),
     });
     if (error) throw new Error("寺社を検索できませんでした。");
     rows = data.map((s) => ({
@@ -81,10 +100,11 @@ export async function ShrineSearch({
       visitCount: s.visit_count,
       lastVisitedOn: s.last_visited_on,
     }));
+    const target = [query && `「${query}」`, faithLabel].filter(Boolean).join("・");
     heading =
       rows.length >= SEARCH_LIMIT
-        ? `「${query}」の検索結果（先頭 ${SEARCH_LIMIT} 件。都道府県で絞り込めます）`
-        : `「${query}」の検索結果（${rows.length} 件）`;
+        ? `${target}の検索結果（先頭 ${SEARCH_LIMIT} 件。都道府県で絞り込めます）`
+        : `${target}の検索結果（${rows.length} 件）`;
   } else {
     // 参拝・御朱印・メモのいずれかを記録した寺社と、自分で登録した寺社
     const [visits, goshuin, notes, own] = await Promise.all([
@@ -144,20 +164,54 @@ export async function ShrineSearch({
             </option>
           ))}
         </select>
+        {faith !== undefined && (
+          <>
+            <label htmlFor="shrine-faith" className="sr-only">
+              神社の系統・寺院の宗派
+            </label>
+            <select
+              id="shrine-faith"
+              name="faith"
+              defaultValue={faithLabel && faith}
+              className={`${inputClass} order-last col-span-2 sm:col-span-3`}
+            >
+              <option value="">神社の系統・寺院の宗派：すべて</option>
+              <optgroup label="神社の系統">
+                {SHRINE_FAITH_OPTIONS.map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="寺院の宗派">
+                {TEMPLE_FAITH_OPTIONS.map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </>
+        )}
         <button type="submit" className={buttonClass("primary")}>
           探す
         </button>
       </form>
 
-      {terms.length === 0 && children}
+      {!searching && children}
 
       <section className="space-y-3">
         <h2 className="font-serif text-lg font-semibold text-stone-900">{heading}</h2>
         {rows.length === 0 ? (
           <EmptyState>
-            {terms.length > 0 ? (
+            {searching ? (
               <>
-                <p>見つかりませんでした。名前や地名の一部だけで探すと見つかることがあります。</p>
+                <p>
+                  見つかりませんでした。
+                  {faithLabel
+                    ? "系統・宗派を「すべて」にするか、名前や地名の一部だけで探すと見つかることがあります。"
+                    : "名前や地名の一部だけで探すと見つかることがあります。"}
+                </p>
                 <ButtonLink href={registerHref} className="mt-5">
                   この寺社を登録する
                 </ButtonLink>
@@ -201,7 +255,7 @@ export async function ShrineSearch({
             ))}
           </ul>
         )}
-        {!(terms.length > 0 && rows.length === 0) && (
+        {!(searching && rows.length === 0) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm">
             <p className="text-sm text-stone-600">探している寺社が見つからないときは</p>
             <ButtonLink href={registerHref} variant="secondary">
