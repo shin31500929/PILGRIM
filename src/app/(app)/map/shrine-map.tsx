@@ -187,6 +187,7 @@ async function loadShrines({
   if (requestId !== counter.current) return; // 新しい読み込みが始まっている
 
   const { shrines, total } = json;
+  const canHover = window.matchMedia("(hover: hover)").matches;
   layer.clearLayers();
   for (const s of shrines) {
     const mine = s.visited || s.has_goshuin || s.wished || visit.startsWith("list:");
@@ -207,11 +208,15 @@ async function loadShrines({
           weight: 2,
           fillColor: KIND_COLORS[s.kind],
           fillOpacity: 0.35,
+          // 丸は click が地図にも伝わり、地図の click で選択が消えてしまうので止める（ピンは最初から伝わらない）
+          bubblingMouseEvents: false,
         });
-    marker
-      .bindTooltip(s.name, { direction: "top", offset: [0, mine ? -38 : -6] })
-      .on("click", () => onSelect(s))
-      .addTo(layer);
+    // iOS は、タップで吹き出しなどの表示が変わるとホバーとみなして click を送らず、カードが開かなくなる。
+    // そのため、名前の吹き出しはマウスなどでホバーできる端末だけに付ける
+    if (canHover) {
+      marker.bindTooltip(s.name, { direction: "top", offset: [0, mine ? -38 : -6] });
+    }
+    marker.on("click", () => onSelect(s)).addTo(layer);
   }
 
   const usesOsm = shrines.some((s) => s.from_osm);
